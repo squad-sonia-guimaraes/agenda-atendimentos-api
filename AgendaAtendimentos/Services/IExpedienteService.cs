@@ -5,6 +5,6 @@ namespace AgendaAtendimentos.Services
 {
     public interface IExpedienteService
     {
-        Task<Expediente> CriarExpediente(RequestCriarExpediente request);
+        Task<ResponseCriarExpediente> CriarExpediente(RequestCriarExpediente request);
     }
 }

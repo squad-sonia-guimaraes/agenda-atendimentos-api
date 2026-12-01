@@ -5,7 +5,8 @@
         public int Id { get; set; }
         public int ProfissionalId { get; set; }
         public DayOfWeek DiaSemana { get; set; }
-        public TimeOnly HoraInicio { get; set; }
-        public TimeOnly HoraFim { get; set; }
+        public string DiaSemanaDescricao { get; set; } = string.Empty;
+        public String HoraInicio { get; set; } = string.Empty;
+        public String HoraFim { get; set; } = string.Empty;
     }
 }
