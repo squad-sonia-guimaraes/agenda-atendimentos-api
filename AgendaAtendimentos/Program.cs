@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Data;
+using AgendaAtendimentos.Repositories.Interfaces;
+using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,10 +12,15 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 
+builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
+
+
 // Configuração dos serviços
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
 
 var app = builder.Build();
 

@@ -8,6 +8,7 @@
         public TimeOnly HoraInicio { get; set; }
         public TimeOnly HoraFim { get; set; }
 
+        public Expediente() { }
         public Expediente(int id, int profissionalId, DayOfWeek diaSemana, TimeOnly horaInicio, TimeOnly horaFim)
         {
             Id = id;
