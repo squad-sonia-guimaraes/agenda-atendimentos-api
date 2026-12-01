@@ -6,26 +6,21 @@ public interface IClienteService
 {
     Task<ClienteResponse> CadastrarAsync(
         CriarClienteRequest request,
-        int profissionalId
-    );
+        int profissionalId);
 
     Task<List<ClienteResponse>> ListarTodosAsync(
-        int profissionalId
-    );
+        int profissionalId);
 
-    Task<ClienteResponse?> BuscarPorIdAsync(
+    Task<ClienteResponse> BuscarPorIdAsync(
         int clienteId,
-        int profissionalId
-    );
+        int profissionalId);
 
-    Task<ClienteResponse?> AtualizarAsync(
+    Task<ClienteResponse> AtualizarAsync(
         int clienteId,
         AtualizarClienteRequest request,
-        int profissionalId
-    );
+        int profissionalId);
 
     Task<bool> ExcluirAsync(
         int clienteId,
-        int profissionalId
-    );
+        int profissionalId);
 }
