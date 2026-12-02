@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Services;
 using AgendaAtendimentos.Services.Interfaces;
+using AgendaAtendimentos.Repositories;
+using AgendaAtendimentos.Repositories.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +12,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("A connection string 'DefaultConnection' não foi configurada.");
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
+// Registro dos repositorios 
+// TODO: Confirmar o registro AgendamentoRepository
 
 // Registro dos Services
 builder.Services.AddScoped<IStatusAgendamentoService, StatusAgendamentoService>();
