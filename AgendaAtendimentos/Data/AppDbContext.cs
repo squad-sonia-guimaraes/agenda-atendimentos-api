@@ -10,10 +10,10 @@ public class AppDbContext : DbContext
         : base(options)
     {
     }
-}
 
     public DbSet<Profissional> Profissionais => Set<Profissional>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,5 +45,31 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<Cliente>(builder =>
+        {
+            builder.ToTable("Clientes");
+
+            builder.HasKey(c => c.ClienteId);
+
+            builder.Property(c => c.Nome)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            builder.Property(c => c.Telefone)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            // Toda listagem filtra por ProfissionalId, então o índice ajuda
+            builder.HasIndex(c => c.ProfissionalId)
+                .HasDatabaseName("IX_Clientes_ProfissionalId");
+
+            // Bloqueia a exclusão do cliente se houver agendamentos vinculados
+            builder.HasMany(c => c.Agendamentos)
+                .WithOne(a => a.Cliente)
+                .HasForeignKey(a => a.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         base.OnModelCreating(modelBuilder);
     }
+}
