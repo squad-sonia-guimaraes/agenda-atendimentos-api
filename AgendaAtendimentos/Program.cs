@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Repositories.Interfaces;
-using AgendaAtendimentos.Services;
 using AgendaAtendimentos.Repositories;
+using AgendaAtendimentos.Services.Interface;
+using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +23,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
+builder.Services.AddScoped<IUsuarioLogadoService, UsuarioLogadoService>();
 
 var app = builder.Build();
 

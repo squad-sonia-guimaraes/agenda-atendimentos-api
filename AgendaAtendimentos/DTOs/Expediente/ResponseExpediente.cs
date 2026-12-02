@@ -1,6 +1,6 @@
 ﻿namespace AgendaAtendimentos.DTOs.Expediente
 {
-    public class ResponseCriarExpediente
+    public class ResponseExpediente
     {
         public int Id { get; set; }
         public int ProfissionalId { get; set; }
