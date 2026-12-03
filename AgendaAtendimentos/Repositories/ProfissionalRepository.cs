@@ -1,44 +1,45 @@
-using Microsoft.EntityFrameworkCore;
-using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Data;
+using AgendaAtendimentos.Models;
+using AgendaAtendimentos.Repositories.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgendaAtendimentos.Repositories;
 
-public class ProfissionalRepository(AppDbContext context) : IProfissionalRepository
+public class ProfissionalRepository : IProfissionalRepository
 {
-    public async Task<Profissional> CadastrarAsync(Profissional profissional, CancellationToken ct = default)
+    private readonly AppDbContext _db;
+
+    public ProfissionalRepository(AppDbContext db)
     {
-        profissional.Email = Normalizar(profissional.Email);
-
-        await context.Profissionais.AddAsync(profissional, ct);
-        await context.SaveChangesAsync(ct);
-
-        return profissional;
+        _db = db;
     }
 
-    public async Task<Profissional?> BuscarPorEmailAsync(string email, CancellationToken ct = default)
+    public async Task CadastrarAsync(Profissional profissional, CancellationToken ct = default)
     {
-        var emailNormalizado = Normalizar(email);
-
-        return await context.Profissionais
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Email == emailNormalizado, ct);
+        await _db.Profissionais.AddAsync(profissional);
     }
 
-    public async Task<Profissional?> BuscarPorIdAsync(int profissionalId, CancellationToken ct = default)
+    public Task<Profissional?> BuscarPorEmailAsync(string email, CancellationToken ct = default)
     {
-        return await context.Profissionais
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.ProfissionalId == profissionalId, ct);
+        return _db.Profissionais
+            .FirstOrDefaultAsync(profissional => profissional.Email == email);
     }
 
-    public async Task<bool> EmailExisteAsync(string email, CancellationToken ct = default)
+    public Task<Profissional?> BuscarPorIdAsync(int profissionalId)
     {
-        var emailNormalizado = Normalizar(email);
-
-        return await context.Profissionais
-            .AnyAsync(p => p.Email == emailNormalizado, ct);
+        return _db.Profissionais
+            .FirstOrDefaultAsync(profissional =>
+                profissional.ProfissionalId == profissionalId);
     }
 
-    private static string Normalizar(string email) => email.Trim().ToLowerInvariant();
+    public Task<bool> EmailExisteAsync(string email, CancellationToken ct = default)
+    {
+        return _db.Profissionais
+            .AnyAsync(profissional => profissional.Email == email);
+    }
+
+    public Task SalvarAsync()
+    {
+        return _db.SaveChangesAsync();
+    }
 }
