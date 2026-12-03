@@ -23,6 +23,10 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<NaoAutorizadoExceptionHandler>(); 
+
 // Configuração dos serviços
 builder.Services.AddControllers();
 
