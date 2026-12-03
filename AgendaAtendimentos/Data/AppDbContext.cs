@@ -23,10 +23,30 @@ public class AppDbContext : DbContext
             .IsUnique();
 
         // Configura o relacionamento entre Profissional e Cliente.
-        modelBuilder.Entity<Cliente>()
-            .HasOne<Profissional>()
-            .WithMany()
-            .HasForeignKey(cliente => cliente.ProfissionalId)
-            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Cliente>(builder =>
+        {
+            builder.ToTable("Clientes");
+
+            builder.HasKey(c => c.ClienteId);
+
+            builder.Property(c => c.NomeCliente)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            builder.Property(c => c.Telefone)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            builder.HasIndex(c => c.ProfissionalId)
+                .HasDatabaseName("IX_Clientes_ProfissionalId");
+
+            // Relacionamento entre Cliente e Profissional.
+            builder.HasOne(c => c.Profissional)
+                .WithMany(p => p.Clientes)
+                .HasForeignKey(c => c.ProfissionalId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // TODO: Integrar relacionamento com Agendamento após a Dev 5.
+        });
     }
 }
