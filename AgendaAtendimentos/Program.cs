@@ -26,6 +26,11 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 // Configuração dos serviços
 builder.Services.AddControllers();
 
+builder.Services.AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection(JwtSettings.Secao))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
@@ -68,7 +73,12 @@ builder.Services.AddSwaggerGen(options =>
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
 
     // Botão "Authorize" (Bearer)
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
