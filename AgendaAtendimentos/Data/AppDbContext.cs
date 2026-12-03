@@ -9,5 +9,24 @@ public class AppDbContext : DbContext
         : base(options)
     {
     }
-    public DbSet<Cliente> Clientes { get; set; }
+
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Profissional> Profissionais => Set<Profissional>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Garante que o e-mail da profissional seja único.
+        modelBuilder.Entity<Profissional>()
+            .HasIndex(profissional => profissional.Email)
+            .IsUnique();
+
+        // Configura o relacionamento entre Profissional e Cliente.
+        modelBuilder.Entity<Cliente>()
+            .HasOne<Profissional>()
+            .WithMany()
+            .HasForeignKey(cliente => cliente.ProfissionalId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
 }
