@@ -14,12 +14,12 @@ public class ProfissionalRepository : IProfissionalRepository
         _db = db;
     }
 
-    public async Task CadastrarAsync(Profissional profissional)
+    public async Task CadastrarAsync(Profissional profissional, CancellationToken ct = default)
     {
         await _db.Profissionais.AddAsync(profissional);
     }
 
-    public Task<Profissional?> BuscarPorEmailAsync(string email)
+    public Task<Profissional?> BuscarPorEmailAsync(string email, CancellationToken ct = default)
     {
         return _db.Profissionais
             .FirstOrDefaultAsync(profissional => profissional.Email == email);
@@ -32,7 +32,7 @@ public class ProfissionalRepository : IProfissionalRepository
                 profissional.ProfissionalId == profissionalId);
     }
 
-    public Task<bool> EmailExisteAsync(string email)
+    public Task<bool> EmailExisteAsync(string email, CancellationToken ct = default)
     {
         return _db.Profissionais
             .AnyAsync(profissional => profissional.Email == email);
