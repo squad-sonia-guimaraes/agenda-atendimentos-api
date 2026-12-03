@@ -19,13 +19,20 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("A connection string 'DefaultConnection' não foi configurada.");
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+builder.Services.AddDbContext<AppDbContext>(
+    options => options.UseSqlite(connectionString));
+
+// Registro dos Repositories
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
+builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+
+// Registro dos Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 // Configuração dos serviços
 builder.Services.AddControllers();
 
+// Configuração do JWT
 builder.Services.AddOptions<JwtSettings>()
     .Bind(builder.Configuration.GetSection(JwtSettings.Secao))
     .ValidateDataAnnotations()
@@ -40,7 +47,9 @@ builder.Services
     .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
     {
         var jwt = jwtOptions.Value;
+
         options.MapInboundClaims = false;
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -49,12 +58,14 @@ builder.Services
             ValidAudience = jwt.Audience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.Key)),
             ClockSkew = TimeSpan.FromMinutes(1),
             NameClaimType = "name"
         };
     });
 
+// Proteção global das rotas
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -62,7 +73,9 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
+// Configuração do Swagger
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -80,7 +93,7 @@ builder.Services.AddSwaggerGen(options =>
         options.IncludeXmlComments(xmlPath);
     }
 
-    // Botão "Authorize" (Bearer)
+    // Autenticação JWT no Swagger
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -114,4 +127,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
 app.Run();
