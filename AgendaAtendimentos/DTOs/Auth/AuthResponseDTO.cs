@@ -1,4 +1,4 @@
-namespace MinhaApi.DTOs.Auth;
+namespace AgendaAtendimentos.DTOs.Auth;
 
 public record AuthResponseDTO(
     int ProfissionalId,
