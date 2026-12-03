@@ -7,5 +7,5 @@ public class Cliente
     public string Telefone { get; set; } = string.Empty;
     public int ProfissionalId { get; set; }
     public Profissional Profissional { get; set; } = null!;
-    public List<Agendamento> Agendamentos { get; set; } = [];
+    //public List<Agendamento> Agendamentos { get; set; } = [];
 }

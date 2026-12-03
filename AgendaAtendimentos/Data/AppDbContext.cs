@@ -13,7 +13,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Profissional> Profissionais => Set<Profissional>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
-    public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
+    //public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,10 +64,10 @@ public class AppDbContext : DbContext
                 .HasDatabaseName("IX_Clientes_ProfissionalId");
 
             // Bloqueia a exclusão do cliente se houver agendamentos vinculados
-            builder.HasMany(c => c.Agendamentos)
-                .WithOne(a => a.Cliente)
-                .HasForeignKey(a => a.ClienteId)
-                .OnDelete(DeleteBehavior.Restrict);
+            //builder.HasMany(c => c.Agendamentos)
+            //    .WithOne(a => a.Cliente)
+            //    .HasForeignKey(a => a.ClienteId)
+            //    .OnDelete(DeleteBehavior.Restrict);
         });
 
         base.OnModelCreating(modelBuilder);

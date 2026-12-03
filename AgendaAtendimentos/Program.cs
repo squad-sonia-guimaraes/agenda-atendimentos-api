@@ -1,14 +1,17 @@
-using Microsoft.EntityFrameworkCore;
+using System.Reflection;
+using System.Text;
+using AgendaAtendimentos.Configuration;
 using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Repositories;
 using AgendaAtendimentos.Repositories.Interfaces;
-using AgendaAtendimentos.Configuration;
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using AgendaAtendimentos.Services;
 using AgendaAtendimentos.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,8 +25,6 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 
 // Configuração dos serviços
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -92,7 +93,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "AgendaAtendimentos v1");
-        options.EnablePersistAuthorization(); 
+        options.EnablePersistAuthorization();
     });
 }
 
