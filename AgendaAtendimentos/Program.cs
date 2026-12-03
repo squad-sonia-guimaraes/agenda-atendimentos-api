@@ -19,17 +19,6 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-
-
-// JWT: valida as configurações na inicialização (falha cedo se a chave não existir)
-builder.Services.AddOptions<JwtSettings>()
-    .Bind(builder.Configuration.GetSection(JwtSettings.Secao))
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-
-// Registro dos repositorios
-builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 
 // Configuração dos serviços
 builder.Services.AddControllers();
