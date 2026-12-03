@@ -2,6 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Repositories;
 using AgendaAtendimentos.Repositories.Interfaces;
+using AgendaAtendimentos.Services.Interfaces;
+using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Configuration;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +35,10 @@ builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
 
 builder.Services
     .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

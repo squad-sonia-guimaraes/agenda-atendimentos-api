@@ -1,5 +1,5 @@
-using AgendaAtendimentos.Domain.Entities;
 using AgendaAtendimentos.DTOs.Auth;
+using AgendaAtendimentos.Models;
 
 namespace AgendaAtendimentos.Services.Interfaces;
 

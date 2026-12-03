@@ -1,14 +1,17 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
+using AgendaAtendimentos.Configuration;
+using AgendaAtendimentos.DTOs.Auth;
+using AgendaAtendimentos.Models;
+using AgendaAtendimentos.Repositories.Interfaces;
+using AgendaAtendimentos.Services.Exceptions;
+using AgendaAtendimentos.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
-using AgendaAtendimentos.Configuration;
-using AgendaAtendimentos.Domain.Entities;
-using AgendaAtendimentos.DTOs.Auth;
-using AgendaAtendimentos.Infrastructure.Repositories;
-using AgendaAtendimentos.Services.Exceptions;
-using AgendaAtendimentos.Services.Interfaces;
+using JwtClaimNames = Microsoft.IdentityModel.JsonWebTokens.JwtRegisteredClaimNames;
 
 namespace AgendaAtendimentos.Services;
 
@@ -17,11 +20,6 @@ public class AuthService(
     IOptions<JwtSettings> jwtOptions) : IAuthService
 {
     private readonly JwtSettings _jwt = jwtOptions.Value;
-
-    // Hash fictício usado para manter o tempo de resposta parecido
-    // quando o e-mail não existe (evita enumeração de contas por timing).
-    private static readonly string HashFicticio =
-        BCrypt.Net.BCrypt.EnhancedHashPassword("senha-ficticia-para-timing");
 
     public async Task<AuthResponseDTO> CadastrarAsync(
         CadastroProfissionalRequestDTO request, CancellationToken ct = default)
@@ -58,14 +56,10 @@ public class AuthService(
     public async Task<AuthResponseDTO> LoginAsync(
         LoginRequestDTO request, CancellationToken ct = default)
     {
-        var profissional = await repository.BuscarPorEmailAsync(request.Email, ct);
+        var email = NormalizarEmail(request.Email);
+        var profissional = await repository.BuscarPorEmailAsync(email, ct);
 
-        // Sempre executa uma verificação de hash, exista o e-mail ou não.
-        var hash = profissional?.SenhaHash ?? HashFicticio;
-        var senhaValida = BCrypt.Net.BCrypt.EnhancedVerify(request.Senha, hash);
-
-        // Erro único e genérico: não revela se o e-mail ou a senha falhou.
-        if (profissional is null || !senhaValida)
+        if (profissional is null || !BCrypt.Net.BCrypt.EnhancedVerify(request.Senha, profissional.SenhaHash))
             throw new CredenciaisInvalidasException();
 
         return MontarResposta(profissional);
@@ -79,16 +73,16 @@ public class AuthService(
         {
             Subject = new ClaimsIdentity(
             [
-                new Claim(JwtRegisteredClaimNames.Sub, profissional.ProfissionalId.ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, profissional.Email),
-                new Claim(JwtRegisteredClaimNames.Name, profissional.Nome),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtClaimNames.Sub, profissional.ProfissionalId.ToString()),
+                new Claim(JwtClaimNames.Email, profissional.Email),
+                new Claim(JwtClaimNames.Name, profissional.Nome),
+                new Claim(JwtClaimNames.Jti, Guid.NewGuid().ToString())
             ]),
             Issuer = _jwt.Issuer,
             Audience = _jwt.Audience,
             Expires = expiraEm,
             SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_jwt.Key)),
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.Key)),
                 SecurityAlgorithms.HmacSha256)
         };
 
