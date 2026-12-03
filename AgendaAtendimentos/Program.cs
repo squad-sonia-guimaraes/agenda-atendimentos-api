@@ -2,14 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Repositories;
 using AgendaAtendimentos.Repositories.Interfaces;
-using AgendaAtendimentos.Services.Interfaces;
-using AgendaAtendimentos.Services;
 using AgendaAtendimentos.Configuration;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-
+using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +18,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 // Configuração dos serviços
 builder.Services.AddControllers();
@@ -34,8 +34,7 @@ builder.Services
     .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
     {
         var jwt = jwtOptions.Value;
-
-        options.MapInboundClaims = false; // mantém "sub", "email", "name" como estão no token
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -50,13 +49,51 @@ builder.Services
         };
     });
 
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "AgendaAtendimentos",
+        Version = "v1",
+        Description = "API para gestão de profissionais e clientes."
+    });
+
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
+
+    // Botão "Authorize" (Bearer)
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Informe apenas o token JWT retornado em /api/auth/login (sem o prefixo 'Bearer')."
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+});
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AgendaAtendimentos v1");
+        options.EnablePersistAuthorization(); 
+    });
 }
 
 app.UseHttpsRedirection();
@@ -65,5 +102,4 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
 app.Run();
