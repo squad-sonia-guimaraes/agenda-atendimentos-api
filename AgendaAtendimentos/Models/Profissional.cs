@@ -6,5 +6,5 @@ public class Profissional
     public string Nome { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string SenhaHash { get; set; } = string.Empty;
-    public List<Cliente> Clientes { get; set; } = [];
+    public List<Cliente> Clientes { get; set; } = new();
 }

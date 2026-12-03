@@ -60,12 +60,13 @@ public class AppDbContext : DbContext
             builder.HasIndex(c => c.ProfissionalId)
                 .HasDatabaseName("IX_Clientes_ProfissionalId");
 
-            builder.HasOne<Profissional>()
-                .WithMany()
+            // Relacionamento entre Cliente e Profissional
+            builder.HasOne(c => c.Profissional)
+                .WithMany(p => p.Clientes)
                 .HasForeignKey(c => c.ProfissionalId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // TODO: Configurar relacionamento com Agendamento quando a entidade estiver disponível.
+            // TODO: Configurar relacionamento com Agendamento
         });
     }
 }
