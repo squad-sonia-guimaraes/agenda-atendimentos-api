@@ -23,7 +23,18 @@ namespace AgendaAtendimentos.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Clientes", x => x.ClienteId);
+                    table.ForeignKey(
+                        name: "FK_Clientes_Profissionais_ProfissionalId",
+                        column: x => x.ProfissionalId,
+                        principalTable: "Profissionais",
+                        principalColumn: "ProfissionalId",
+                        onDelete: ReferentialAction.Restrict);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Clientes_ProfissionalId",
+                table: "Clientes",
+                column: "ProfissionalId");
         }
 
         /// <inheritdoc />
