@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Data;
+using AgendaAtendimentos.Repositories;
+using AgendaAtendimentos.Repositories.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +19,9 @@ builder.Services.AddOptions<JwtSettings>()
     .Bind(builder.Configuration.GetSection(JwtSettings.Secao))
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+// Registro dos repositorios
+builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 
 // Configuração dos serviços
 builder.Services.AddControllers();
