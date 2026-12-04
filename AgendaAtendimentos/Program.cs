@@ -6,13 +6,12 @@ using AgendaAtendimentos.Repositories;
 using AgendaAtendimentos.Repositories.Interfaces;
 using AgendaAtendimentos.Services;
 using AgendaAtendimentos.Services.Interfaces;
-using AgendaAtendimentos.Configuration;
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
