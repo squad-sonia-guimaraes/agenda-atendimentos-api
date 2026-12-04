@@ -10,10 +10,10 @@ public class AppDbContext : DbContext
     {
     }
 
-    public DbSet<Profissional> Profissionais => Set<Profissional>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Profissional> Profissionais => Set<Profissional>();
 
-    // TODO: Integrar após disponibilização da entidade Agendamento.
+    // TODO: Integrar após entidade Agendamento.
     // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -60,12 +60,13 @@ public class AppDbContext : DbContext
             builder.HasIndex(c => c.ProfissionalId)
                 .HasDatabaseName("IX_Clientes_ProfissionalId");
 
+            // Relacionamento entre Cliente e Profissional
             builder.HasOne(c => c.Profissional)
                 .WithMany(p => p.Clientes)
                 .HasForeignKey(c => c.ProfissionalId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // TODO: Integrar relacionamento com Agendamento após a Dev 5.
+            // TODO: Configurar relacionamento com Agendamento
         });
     }
 }

@@ -15,7 +15,7 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Banco de dados
+// Configuração do banco de dados
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
         "A connection string 'DefaultConnection' não foi configurada.");
@@ -23,17 +23,20 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(
     options => options.UseSqlite(connectionString));
 
-// Repositories
+// Registro dos Repositories
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 
-// Services
+// Registro dos Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+// Tratamento de erros
 builder.Services.AddProblemDetails();
+
+// Configuração dos Controllers
 builder.Services.AddControllers();
 
-// JWT
+// Configuração do JWT
 builder.Services.AddOptions<JwtSettings>()
     .Bind(builder.Configuration.GetSection(JwtSettings.Secao))
     .ValidateDataAnnotations()
@@ -66,7 +69,7 @@ builder.Services
         };
     });
 
-// Proteção das rotas
+// Proteção global das rotas
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -74,7 +77,7 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
-// Swagger
+// Configuração do Swagger
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -83,15 +86,18 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AgendaAtendimentos",
         Version = "v1",
-        Description = "API para gestão de profissionais e clientes."
+        Description = "API para gestão de profissionais e clientes"
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
     if (File.Exists(xmlPath))
+    {
         options.IncludeXmlComments(xmlPath);
+    }
 
+    // Autenticação JWT no Swagger
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -108,15 +114,20 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// Tratamento de exceções
 app.UseExceptionHandler();
 
+// Configuração do Swagger
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
 
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AgendaAtendimentos v1");
+        options.SwaggerEndpoint(
+            "/swagger/v1/swagger.json",
+            "AgendaAtendimentos v1");
+
         options.RoutePrefix = string.Empty;
         options.EnablePersistAuthorization();
     });
