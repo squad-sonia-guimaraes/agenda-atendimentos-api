@@ -10,6 +10,5 @@ public class Profissional
 
     public string SenhaHash { get; set; } = string.Empty;
 
-    // TODO: Revisar o vínculo na integração com Clientes.
-    // public List<Cliente> Clientes { get; set; } = new();
+    public List<Cliente> Clientes { get; set; } = new();
 }
