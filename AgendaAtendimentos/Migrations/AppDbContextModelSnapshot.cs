@@ -32,13 +32,15 @@ namespace AgendaAtendimentos.Migrations
 
                     b.Property<string>("Telefone")
                         .IsRequired()
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.HasKey("ClienteId");
 
-                    b.HasIndex("ProfissionalId");
+                    b.HasIndex("ProfissionalId")
+                        .HasDatabaseName("IX_Clientes_ProfissionalId");
 
-                    b.ToTable("Clientes");
+                    b.ToTable("Clientes", (string)null);
                 });
 
             modelBuilder.Entity("AgendaAtendimentos.Models.Profissional", b =>
@@ -49,31 +51,81 @@ namespace AgendaAtendimentos.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
+                        .HasMaxLength(254)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Nome")
                         .IsRequired()
+                        .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SenhaHash")
                         .IsRequired()
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.HasKey("ProfissionalId");
 
                     b.HasIndex("Email")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Profissionais_Email");
 
-                    b.ToTable("Profissionais");
+                    b.ToTable("Profissionais", (string)null);
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Servico", b =>
+                {
+                    b.Property<int>("ServicoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DuracaoMinutos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NomeServico")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Preco")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProfissionalId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ServicoId");
+
+                    b.HasIndex("ProfissionalId")
+                        .HasDatabaseName("IX_Servicos_ProfissionalId");
+
+                    b.ToTable("Servicos", (string)null);
                 });
 
             modelBuilder.Entity("AgendaAtendimentos.Models.Cliente", b =>
                 {
-                    b.HasOne("AgendaAtendimentos.Models.Profissional", null)
+                    b.HasOne("AgendaAtendimentos.Models.Profissional", "Profissional")
+                        .WithMany("Clientes")
+                        .HasForeignKey("ProfissionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Profissional");
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Servico", b =>
+                {
+                    b.HasOne("AgendaAtendimentos.Models.Profissional", "Profissional")
                         .WithMany()
                         .HasForeignKey("ProfissionalId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Profissional");
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Profissional", b =>
+                {
+                    b.Navigation("Clientes");
                 });
 #pragma warning restore 612, 618
         }

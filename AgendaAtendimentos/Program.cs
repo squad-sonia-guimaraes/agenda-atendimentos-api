@@ -21,11 +21,12 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connect
 // Registro dos Repositories
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
 
 // Registro dos Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-// JWT: valida as configurações na inicialização
+// JWT valida as configurações na inicialização
 builder.Services.AddOptions<JwtSettings>()
     .Bind(builder.Configuration.GetSection(JwtSettings.Secao))
     .ValidateDataAnnotations()

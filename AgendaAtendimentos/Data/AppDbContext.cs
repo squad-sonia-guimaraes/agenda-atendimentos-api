@@ -12,8 +12,9 @@ public class AppDbContext : DbContext
 
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Profissional> Profissionais => Set<Profissional>();
+    public DbSet<Servico> Servicos => Set<Servico>();
 
-    // TODO: Integrar Agendamento quando a entidade estiver disponível.
+    // TODO: Integrar Agendamento quando estiver disponível
     // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -64,6 +65,31 @@ public class AppDbContext : DbContext
             builder.HasOne(c => c.Profissional)
                 .WithMany(p => p.Clientes)
                 .HasForeignKey(c => c.ProfissionalId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Servico>(builder =>
+        {
+            builder.ToTable("Servicos");
+
+            builder.HasKey(s => s.ServicoId);
+
+            builder.Property(s => s.NomeServico)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            builder.Property(s => s.DuracaoMinutos)
+                .IsRequired();
+
+            builder.Property(s => s.Preco)
+                .IsRequired();
+
+            builder.HasIndex(s => s.ProfissionalId)
+                .HasDatabaseName("IX_Servicos_ProfissionalId");
+
+            builder.HasOne(s => s.Profissional)
+                .WithMany()
+                .HasForeignKey(s => s.ProfissionalId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // TODO: Configurar relacionamento com Agendamento
