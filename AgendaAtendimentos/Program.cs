@@ -17,7 +17,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Configuração do banco de dados
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("A connection string 'DefaultConnection' não foi configurada.");
+    ?? throw new InvalidOperationException(
+        "A connection string 'DefaultConnection' não foi configurada.");
 
 builder.Services.AddDbContext<AppDbContext>(
     options => options.UseSqlite(connectionString));
@@ -29,7 +30,10 @@ builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 // Registro dos Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-// Configuração dos serviços
+// Tratamento de erros
+builder.Services.AddProblemDetails();
+
+// Configuração dos Controllers
 builder.Services.AddControllers();
 
 // Configuração do JWT
@@ -82,7 +86,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AgendaAtendimentos",
         Version = "v1",
-        Description = "API para gestão de profissionais e clientes."
+        Description = "API para gestão de profissionais e clientes"
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -99,7 +103,7 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "Informe apenas o token JWT retornado em /api/auth/login (sem o prefixo 'Bearer')."
+        Description = "Informe apenas o token JWT retornado em /api/auth/login."
     });
 
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
@@ -110,12 +114,20 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// Tratamento de exceções
+app.UseExceptionHandler();
+
+// Configuração do Swagger
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
+
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AgendaAtendimentos v1");
+        options.SwaggerEndpoint(
+            "/swagger/v1/swagger.json",
+            "AgendaAtendimentos v1");
+
         options.RoutePrefix = string.Empty;
         options.EnablePersistAuthorization();
     });

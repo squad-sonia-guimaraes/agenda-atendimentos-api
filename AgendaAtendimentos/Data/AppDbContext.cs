@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Profissional> Profissionais => Set<Profissional>();
 
+    // TODO: Integrar após entidade Agendamento.
     // TODO: Integrar Agendamento quando a entidade estiver disponível.
     // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
