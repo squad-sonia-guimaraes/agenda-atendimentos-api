@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using AgendaAtendimentos.DTOs;
 using AgendaAtendimentos.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using AgendaAtendimentos.Extensions;
 
 namespace AgendaAtendimentos.Controllers;
 
@@ -23,7 +23,7 @@ public class ClientesController : ControllerBase
     {
         return Executar(async () =>
         {
-            var profissionalId = ObterProfissionalId();
+            var profissionalId = User.ObterProfissionalId();
             var clientes = await _service.ListarTodosAsync(profissionalId);
 
             return Ok(clientes);
@@ -35,7 +35,7 @@ public class ClientesController : ControllerBase
     {
         return Executar(async () =>
         {
-            var profissionalId = ObterProfissionalId();
+            var profissionalId = User.ObterProfissionalId();
             var cliente = await _service.BuscarPorIdAsync(id, profissionalId);
 
             return Ok(cliente);
@@ -47,7 +47,7 @@ public class ClientesController : ControllerBase
     {
         return Executar(async () =>
         {
-            var profissionalId = ObterProfissionalId();
+            var profissionalId = User.ObterProfissionalId();
 
             var cliente = await _service.CadastrarAsync(
                 request, profissionalId);
@@ -66,7 +66,7 @@ public class ClientesController : ControllerBase
     {
         return Executar(async () =>
         {
-            var profissionalId = ObterProfissionalId();
+            var profissionalId = User.ObterProfissionalId();
 
             var cliente = await _service.AtualizarAsync(
                 id, request, profissionalId);
@@ -80,26 +80,12 @@ public class ClientesController : ControllerBase
     {
         return Executar(async () =>
         {
-            var profissionalId = ObterProfissionalId();
+            var profissionalId = User.ObterProfissionalId();
 
             await _service.ExcluirAsync(id, profissionalId);
 
             return NoContent();
         });
-    }
-
-    private int ObterProfissionalId()
-    {
-        // TODO: Revisar após Dev 1.
-        // Confirmar que JWT usa ClaimTypes.NameIdentifier e que ProfissionalId é int
-        var identificador = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (!int.TryParse(identificador, out var profissionalId))
-            throw new UnauthorizedAccessException(
-                "Profissional não autenticada.");
-
-        return profissionalId;
     }
 
     private async Task<IActionResult> Executar(
