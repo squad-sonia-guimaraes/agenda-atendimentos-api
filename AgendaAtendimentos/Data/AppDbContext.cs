@@ -10,10 +10,14 @@ public class AppDbContext : DbContext
     {
     }
 
+    public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Profissional> Profissionais => Set<Profissional>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
 
     // TODO: Integrar após disponibilização da entidade Agendamento.
+    // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
+
+    // TODO: Integrar Agendamento quando a entidade estiver disponível.
     // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -66,6 +70,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
 
             // TODO: Integrar relacionamento com Agendamento após a Dev 5.
+            // TODO: Configurar relacionamento com Agendamento
         });
     }
 }
