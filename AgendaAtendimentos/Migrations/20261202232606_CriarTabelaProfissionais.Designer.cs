@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AgendaAtendimentos.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261126012255_CriarTabelaClientes")]
-    partial class CriarTabelaClientes
+    [Migration("20261202232606_CriarTabelaProfissionais")]
+    partial class CriarTabelaProfissionais
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -19,27 +19,30 @@ namespace AgendaAtendimentos.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
-            modelBuilder.Entity("AgendaAtendimentos.Models.Cliente", b =>
+            modelBuilder.Entity("AgendaAtendimentos.Models.Profissional", b =>
                 {
-                    b.Property<int>("ClienteId")
+                    b.Property<int>("ProfissionalId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("NomeCliente")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("ProfissionalId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Telefone")
+                    b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("ClienteId");
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
-                    b.ToTable("Clientes");
+                    b.Property<string>("SenhaHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProfissionalId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Profissionais");
                 });
 #pragma warning restore 612, 618
         }

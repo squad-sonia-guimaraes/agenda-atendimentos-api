@@ -36,7 +36,44 @@ namespace AgendaAtendimentos.Migrations
 
                     b.HasKey("ClienteId");
 
+                    b.HasIndex("ProfissionalId");
+
                     b.ToTable("Clientes");
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Profissional", b =>
+                {
+                    b.Property<int>("ProfissionalId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenhaHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProfissionalId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Profissionais");
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Cliente", b =>
+                {
+                    b.HasOne("AgendaAtendimentos.Models.Profissional", null)
+                        .WithMany()
+                        .HasForeignKey("ProfissionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
