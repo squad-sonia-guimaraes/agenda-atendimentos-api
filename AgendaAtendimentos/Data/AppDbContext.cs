@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<Servico> Servicos => Set<Servico>();
 
     // TODO: Integrar Agendamento quando estiver disponível
+    // TODO: Integrar após entidade Agendamento.
+    // TODO: Integrar Agendamento quando a entidade estiver disponível.
     // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

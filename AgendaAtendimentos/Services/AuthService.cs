@@ -42,8 +42,7 @@ public class AuthService(
         }
         catch (DbUpdateException)
         {
-            // Race condition: outro request cadastrou o mesmo e-mail entre
-            // a verificação e o INSERT. O índice único é a garantia final.
+
             if (await repository.EmailExisteAsync(email, ct))
                 throw new EmailJaCadastradoException();
 
