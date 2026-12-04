@@ -16,6 +16,31 @@ namespace AgendaAtendimentos.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("AgendaAtendimentos.Models.Cliente", b =>
+                {
+                    b.Property<int>("ClienteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NomeCliente")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProfissionalId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Telefone")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ClienteId");
+
+                    b.HasIndex("ProfissionalId");
+
+                    b.ToTable("Clientes");
+                });
+
             modelBuilder.Entity("AgendaAtendimentos.Models.Profissional", b =>
                 {
                     b.Property<int>("ProfissionalId")
@@ -40,6 +65,15 @@ namespace AgendaAtendimentos.Migrations
                         .IsUnique();
 
                     b.ToTable("Profissionais");
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Cliente", b =>
+                {
+                    b.HasOne("AgendaAtendimentos.Models.Profissional", null)
+                        .WithMany()
+                        .HasForeignKey("ProfissionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

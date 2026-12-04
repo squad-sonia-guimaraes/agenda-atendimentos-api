@@ -20,7 +20,11 @@ public static class ClaimsPrincipalExtensions
         var valor = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
                     ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        return int.TryParse(valor, NumberStyles.None, CultureInfo.InvariantCulture, out profissionalId)
-              && profissionalId > 0;
+        return int.TryParse(
+            valor,
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out profissionalId)
+            && profissionalId > 0;
     }
 }
