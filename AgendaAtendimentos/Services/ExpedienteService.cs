@@ -1,7 +1,6 @@
 ﻿using AgendaAtendimentos.DTOs.Expediente;
 using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Repositories.Interfaces;
-using AgendaAtendimentos.Services.Interface;
 using AgendaAtendimentos.Services.Interfaces;
 
 namespace AgendaAtendimentos.Services

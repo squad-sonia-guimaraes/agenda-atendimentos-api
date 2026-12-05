@@ -69,5 +69,11 @@ public class AppDbContext : DbContext
 
             // TODO: Configurar relacionamento com Agendamento
         });
+
+        modelBuilder.Entity<Expediente>()
+        .HasOne<Profissional>()
+        .WithMany()
+        .HasForeignKey(e => e.ProfissionalId)
+        .OnDelete(DeleteBehavior.Restrict);
     }
 }

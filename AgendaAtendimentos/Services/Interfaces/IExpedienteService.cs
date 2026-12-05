@@ -1,7 +1,7 @@
 ﻿using AgendaAtendimentos.DTOs.Expediente;
 using AgendaAtendimentos.Models;
 
-namespace AgendaAtendimentos.Services.Interface
+namespace AgendaAtendimentos.Services.Interfaces
 {
     public interface IExpedienteService
     {

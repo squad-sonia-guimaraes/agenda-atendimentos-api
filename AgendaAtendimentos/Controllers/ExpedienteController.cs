@@ -1,5 +1,5 @@
 ﻿using AgendaAtendimentos.DTOs.Expediente;
-using AgendaAtendimentos.Services.Interface;
+using AgendaAtendimentos.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AgendaAtendimentos.Controllers
