@@ -5,10 +5,6 @@ namespace AgendaAtendimentos.DTOs.Expediente
 {
     public class RequestCriarExpediente
     {
-        [DefaultValue(1)]
-        [Range(1, int.MaxValue, ErrorMessage = "Informe um ProfissionalId válido.")]
-        public int ProfissionalId { get; set; }
-
         // 0 = Domingo, 1 = Segunda, 2 = Terça, 3 = Quarta, 4 = Quinta, 5 = Sexta, 6 = Sábado
         public DayOfWeek DiaSemana { get; set; }
 
