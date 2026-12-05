@@ -34,6 +34,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
 builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
+builder.Services.AddScoped<IServicoService, ServicoService>();
+
 
 // Tratamento de erros
 builder.Services.AddProblemDetails();
