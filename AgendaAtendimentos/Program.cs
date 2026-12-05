@@ -27,6 +27,7 @@ builder.Services.AddDbContext<AppDbContext>(
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
+builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
 
 // Registro dos Services
 builder.Services.AddScoped<IAuthService, AuthService>();
