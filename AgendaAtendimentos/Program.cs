@@ -23,7 +23,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
-builder.Services.AddScoped<IUsuarioLogadoService, UsuarioLogadoService>();
+builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
 
 var app = builder.Build();
 
