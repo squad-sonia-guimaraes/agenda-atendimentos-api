@@ -26,10 +26,14 @@ builder.Services.AddDbContext<AppDbContext>(
 // Registro dos Repositories
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
 builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
 
 // Registro dos Services
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
+builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
 
 // Tratamento de erros
 builder.Services.AddProblemDetails();
@@ -43,12 +47,6 @@ builder.Services.AddOptions<JwtSettings>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-// Configuração dos serviços
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-// Configuração da autenticação JWT
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
@@ -93,7 +91,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AgendaAtendimentos",
         Version = "v1",
-        Description = "API para gestão de profissionais e clientes"
+        Description = "API para gestão de profissionais, clientes e expediente."
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";

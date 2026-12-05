@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using AgendaAtendimentos.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgendaAtendimentos.Data;
 
@@ -10,13 +10,12 @@ public class AppDbContext : DbContext
     {
     }
 
+    public DbSet<Expediente> Expedientes { get; set; }
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Profissional> Profissionais => Set<Profissional>();
     public DbSet<Servico> Servicos => Set<Servico>();
 
-    // TODO: Integrar Agendamento quando estiver disponível
-    // TODO: Integrar após entidade Agendamento.
-    // TODO: Integrar Agendamento quando a entidade estiver disponível.
+    // TODO: Integrar após entidade Agendamento
     // public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -96,5 +95,11 @@ public class AppDbContext : DbContext
 
             // TODO: Configurar relacionamento com Agendamento
         });
+
+        modelBuilder.Entity<Expediente>()
+        .HasOne<Profissional>()
+        .WithMany()
+        .HasForeignKey(e => e.ProfissionalId)
+        .OnDelete(DeleteBehavior.Restrict);
     }
 }
