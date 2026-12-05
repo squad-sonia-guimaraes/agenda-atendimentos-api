@@ -1,6 +1,6 @@
 ﻿namespace AgendaAtendimentos.Services.Interfaces
 {
-    public interface IUsuarioLogadoService
+    public interface IUsuariaLogadaService
     {
         public int ObterProfissionalId();
     }

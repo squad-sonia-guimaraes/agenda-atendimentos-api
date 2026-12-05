@@ -16,6 +16,8 @@ namespace AgendaAtendimentos.Controllers
         }
 
         [HttpPost]
+        [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> CriarExpediente([FromBody] RequestCriarExpediente request)
         {
             try
@@ -30,6 +32,8 @@ namespace AgendaAtendimentos.Controllers
         }
 
         [HttpGet("profissional/{profissionalId:int}")]
+        [ProducesResponseType(typeof(IEnumerable<ResponseExpediente>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<IEnumerable<ResponseExpediente>>> ObterPorProfissional(int profissionalId)
         {
             try
@@ -44,6 +48,9 @@ namespace AgendaAtendimentos.Controllers
         }
 
         [HttpPut("{id:int}")]
+        [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ResponseExpediente>> Atualizar(int id, [FromBody] RequestAtualizarExpediente request)
         {
             try
@@ -61,6 +68,8 @@ namespace AgendaAtendimentos.Controllers
         }
 
         [HttpDelete("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Remover(int id)
         {
             var removido = await _expedienteService.RemoverExpediente(id);

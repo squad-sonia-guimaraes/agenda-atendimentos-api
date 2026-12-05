@@ -8,11 +8,11 @@ namespace AgendaAtendimentos.Services
     public class ExpedienteService : IExpedienteService
     {
         private readonly IExpedienteRepository _expedienteRepository;
-        private readonly IUsuarioLogadoService _usuarioLogadoService;
+        private readonly IUsuariaLogadaService _usuarioLogadoService;
 
         public ExpedienteService(
             IExpedienteRepository expedienteRepository,
-            IUsuarioLogadoService usuarioLogadoService)
+            IUsuariaLogadaService usuarioLogadoService)
         {
             _expedienteRepository = expedienteRepository;
             _usuarioLogadoService = usuarioLogadoService;
