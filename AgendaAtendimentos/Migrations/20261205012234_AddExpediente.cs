@@ -25,7 +25,18 @@ namespace AgendaAtendimentos.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Expedientes", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Expedientes_Profissionais_ProfissionalId",
+                        column: x => x.ProfissionalId,
+                        principalTable: "Profissionais",
+                        principalColumn: "ProfissionalId",
+                        onDelete: ReferentialAction.Restrict);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Expedientes_ProfissionalId",
+                table: "Expedientes",
+                column: "ProfissionalId");
         }
 
         /// <inheritdoc />
