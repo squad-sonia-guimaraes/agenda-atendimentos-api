@@ -1,4 +1,4 @@
-namespace AgendaAtendimentos.DTOs;
+namespace AgendaAtendimentos.DTOs.Servico;
 
 public class ServicoResponse
 {

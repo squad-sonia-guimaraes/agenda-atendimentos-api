@@ -1,4 +1,4 @@
-using AgendaAtendimentos.DTOs;
+using AgendaAtendimentos.DTOs.Servico;
 using AgendaAtendimentos.Mappings;
 using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Repositories.Interfaces;

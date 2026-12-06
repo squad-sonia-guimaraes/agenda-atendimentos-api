@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
-namespace AgendaAtendimentos.DTOs;
+namespace AgendaAtendimentos.DTOs.Servico;
 
 public class CriarServicoRequest
 {

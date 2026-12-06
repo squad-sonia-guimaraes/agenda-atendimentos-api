@@ -1,4 +1,4 @@
-using AgendaAtendimentos.DTOs;
+using AgendaAtendimentos.DTOs.Servico;
 using AgendaAtendimentos.Extensions;
 using AgendaAtendimentos.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;

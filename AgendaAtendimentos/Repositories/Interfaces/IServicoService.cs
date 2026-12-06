@@ -1,4 +1,4 @@
-using AgendaAtendimentos.DTOs;
+using AgendaAtendimentos.DTOs.Servico;
 
 namespace AgendaAtendimentos.Services.Interfaces;
 
