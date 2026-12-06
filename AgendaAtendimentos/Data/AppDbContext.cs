@@ -91,13 +91,65 @@ public class AppDbContext : DbContext
                 .HasForeignKey(s => s.ProfissionalId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // TODO: Configurar relacionamento com Agendamento
         });
 
-        modelBuilder.Entity<Expediente>()
-        .HasOne<Profissional>()
-        .WithMany()
-        .HasForeignKey(e => e.ProfissionalId)
-        .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Expediente>(builder =>
+        {
+            builder.ToTable("Expedientes");
+
+            builder.HasKey(e => e.Id);
+
+            builder.HasOne<Profissional>()
+                .WithMany()
+                .HasForeignKey(e => e.ProfissionalId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Agendamento>(builder =>
+        {
+            builder.ToTable("Agendamentos");
+
+            builder.HasKey(a => a.AgendamentoId);
+
+            builder.Property(a => a.HorarioInicio)
+                .IsRequired();
+
+            builder.Property(a => a.HorarioFim)
+                .IsRequired();
+
+            builder.Property(a => a.ValorAtendimento)
+                .IsRequired();
+
+            builder.Property(a => a.StatusAgendamento)
+                .IsRequired();
+
+            // Com profissional
+            // Em #45: obter ProfissionalId do JWT utilizando User.ObterProfissionalId()
+            builder.HasOne(a => a.Profissional)
+                .WithMany()
+                .HasForeignKey(a => a.ProfissionalId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Com cliente
+            // Validar no Service que o ClienteId pertence a profissional
+            builder.HasOne(a => a.Cliente)
+                .WithMany()
+                .HasForeignKey(a => a.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Com serviço
+            // Validar que o ServicoId pertence a profissional
+            builder.HasOne(a => a.Servico)
+                .WithMany()
+                .HasForeignKey(a => a.ServicoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // para consultas da agenda diária
+            builder.HasIndex(a => new
+            {
+                a.ProfissionalId,
+                a.HorarioInicio
+            }).HasDatabaseName("IX_Agendamentos_ProfissionalId_HorarioInicio");
+        });
     }
 }
