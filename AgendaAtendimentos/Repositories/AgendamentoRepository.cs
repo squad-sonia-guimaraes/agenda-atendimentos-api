@@ -1,0 +1,89 @@
+using AgendaAtendimentos.Data;
+using AgendaAtendimentos.Enums;
+using AgendaAtendimentos.Models;
+using AgendaAtendimentos.Repositories.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace AgendaAtendimentos.Repositories;
+
+public class AgendamentoRepository : IAgendamentoRepository
+{
+    private readonly AppDbContext _db;
+
+    public AgendamentoRepository(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task CadastrarAsync(Agendamento agendamento)
+    {
+        await _db.Agendamentos.AddAsync(agendamento);
+    }
+
+    public async Task<List<Agendamento>> ListarPorDataAsync(
+        DateTime data,
+        int profissionalId)
+    {
+        var inicioDia = data.Date;
+        var fimDia = inicioDia.AddDays(1);
+
+        return await _db.Agendamentos
+            .AsNoTracking()
+            .Include(a => a.Cliente)
+            .Include(a => a.Servico)
+            .Where(a =>
+                a.ProfissionalId == profissionalId &&
+                a.HorarioInicio >= inicioDia &&
+                a.HorarioInicio < fimDia)
+            .OrderBy(a => a.HorarioInicio)
+            .ToListAsync();
+    }
+
+    public async Task<Agendamento?> BuscarPorIdAsync(
+        int agendamentoId,
+        int profissionalId)
+    {
+        return await _db.Agendamentos
+            .FirstOrDefaultAsync(a =>
+                a.AgendamentoId == agendamentoId &&
+                a.ProfissionalId == profissionalId);
+    }
+
+    public async Task<bool> VerificarConflitoAsync(
+        DateTime horarioInicio,
+        DateTime horarioFim,
+        int profissionalId)
+    {
+        return await _db.Agendamentos
+            .AnyAsync(a =>
+                a.ProfissionalId == profissionalId &&
+                a.StatusAgendamento != StatusAgendamento.Cancelado &&
+                a.HorarioInicio < horarioFim && // Impede horarios sobrepostos 
+                a.HorarioFim > horarioInicio);
+    }
+
+    public async Task<bool> ClientePossuiAgendamentosAsync(
+        int clienteId,
+        int profissionalId)
+    {
+        return await _db.Agendamentos
+            .AnyAsync(a =>
+                a.ClienteId == clienteId &&
+                a.ProfissionalId == profissionalId);
+    }
+
+    public async Task<bool> ServicoPossuiAgendamentosAsync(
+        int servicoId,
+        int profissionalId)
+    {
+        return await _db.Agendamentos
+            .AnyAsync(a =>
+                a.ServicoId == servicoId &&
+                a.ProfissionalId == profissionalId);
+    }
+
+    public async Task SalvarAlteracoesAsync()
+    {
+        await _db.SaveChangesAsync();
+    }
+}
