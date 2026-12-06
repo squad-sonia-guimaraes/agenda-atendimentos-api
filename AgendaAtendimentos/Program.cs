@@ -35,6 +35,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
 builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
+builder.Services.AddScoped<IServicoService, ServicoService>();
+
 
 // Tratamento de erros
 builder.Services.AddProblemDetails();
