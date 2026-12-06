@@ -95,7 +95,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AgendaAtendimentos",
         Version = "v1",
-        Description = "API para gestão de profissionais, clientes e expediente."
+        Description = "API para gestão de profissionais, clientes, serviços, expediente e agendamentos."
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -150,3 +150,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
