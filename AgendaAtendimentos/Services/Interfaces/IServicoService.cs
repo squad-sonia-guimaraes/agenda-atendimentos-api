@@ -20,7 +20,6 @@ public interface IServicoService
         AtualizarServicoRequest request,
         int profissionalId);
 
-    // TODO:  Confirmar ServicoPossuiAgendamentosAsync no Repository -> bloquear a exclusão de serviços com agendamentos
     Task ExcluirAsync(
         int servicoId,
         int profissionalId);
