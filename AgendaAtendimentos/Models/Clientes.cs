@@ -18,6 +18,6 @@ public class Cliente
     [Required(ErrorMessage = "Telefone é um campo obrigatório.")]
     public string Telefone { get; set; } = string.Empty;
 
-    // TODO: Integrar o relacionamento com Agendamento após a criação pela Dev 5
-    // public List<Agendamento> Agendamentos { get; set; } = new();
+    // relacionamento clientes com Agendamento
+    public List<Agendamento> Agendamentos { get; set; } = new();
 }

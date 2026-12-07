@@ -8,10 +8,14 @@ namespace AgendaAtendimentos.Services;
 public class ClienteService : IClienteService
 {
     private readonly IClienteRepository _clienteRepository;
+    private readonly IAgendamentoRepository _agendamentoRepository;
 
-    public ClienteService(IClienteRepository clienteRepository)
+    public ClienteService(
+        IClienteRepository clienteRepository,
+        IAgendamentoRepository agendamentoRepository)
     {
         _clienteRepository = clienteRepository;
+        _agendamentoRepository = agendamentoRepository;
     }
 
     public async Task<ClienteResponse> CadastrarAsync(
@@ -75,17 +79,36 @@ public class ClienteService : IClienteService
     }
 
     public async Task<bool> ExcluirAsync(
-        int clienteId,
-        int profissionalId)
+    int clienteId,
+    int profissionalId)
     {
         var cliente = await _clienteRepository.BuscarPorIdAsync(
             clienteId,
             profissionalId);
 
-        if (cliente == null) throw new KeyNotFoundException($"Cliente {clienteId} não encontrado.");
+        if (cliente is null)
+        {
+            throw new KeyNotFoundException(
+                $"Cliente {clienteId} não encontrado.");
+        }
 
-        // TODO: Integrar ClientePossuiAgendamentosAsync antes de habilitar a exclusão de clientes.
-        throw new NotSupportedException("A exclusão de clientes ainda não está disponível.");
+        // Impede a exclusão de clientes com agendamentos vinculados.
+        var possuiAgendamentos =
+            await _agendamentoRepository.ClientePossuiAgendamentosAsync(
+                clienteId,
+                profissionalId);
+
+        if (possuiAgendamentos)
+        {
+            throw new InvalidOperationException(
+                "Não é permitido excluir um cliente com agendamentos vinculados.");
+        }
+
+        _clienteRepository.Excluir(cliente);
+
+        await _clienteRepository.SalvarAsync();
+
+        return true;
     }
 
     private static ClienteResponse ConverterParaResponse(Cliente cliente)

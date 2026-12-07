@@ -26,6 +26,6 @@ public class Servico
         ErrorMessage = "O preço não pode ser negativo")]
     public decimal Preco { get; set; }
 
-    // TODO: Integrar relacionamento com Agendamento
-    // public List<Agendamento> Agendamentos { get; set; } = new();
+    // Agendamentos vinculados ao cliente
+    public List<Agendamento> Agendamentos { get; set; } = new();
 }

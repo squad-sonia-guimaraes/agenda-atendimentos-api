@@ -30,16 +30,20 @@ public class ServicosController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(List<ServicoResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public Task<IActionResult> Listar()
+    public async Task<IActionResult> Listar()
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
             var servicos = await _service.ListarTodosAsync(profissionalId);
 
             return Ok(servicos);
-        });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return RespostaNaoAutorizada(ex);
+        }
     }
 
     /// <summary>
@@ -52,10 +56,10 @@ public class ServicosController : ControllerBase
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ServicoResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> Buscar(int id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Buscar(int id)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
@@ -63,7 +67,18 @@ public class ServicosController : ControllerBase
                 id, profissionalId);
 
             return Ok(servico);
-        });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return RespostaNaoAutorizada(ex);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Serviço não encontrado.",
+                detail: ex.Message);
+        }
     }
 
     /// <summary>
@@ -92,10 +107,10 @@ public class ServicosController : ControllerBase
     [ProducesResponseType(typeof(ServicoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public Task<IActionResult> Cadastrar(
+    public async Task<IActionResult> Cadastrar(
         [FromBody] CriarServicoRequest request)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
@@ -106,7 +121,15 @@ public class ServicosController : ControllerBase
                 nameof(Buscar),
                 new { id = servico.ServicoId },
                 servico);
-        });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return RespostaNaoAutorizada(ex);
+        }
+        catch (ArgumentException ex)
+        {
+            return RespostaValidacao(ex);
+        }
     }
 
     /// <summary>
@@ -132,12 +155,12 @@ public class ServicosController : ControllerBase
     [ProducesResponseType(typeof(ServicoResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> Atualizar(
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Atualizar(
         int id,
         [FromBody] AtualizarServicoRequest request)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
@@ -145,7 +168,22 @@ public class ServicosController : ControllerBase
                 id, request, profissionalId);
 
             return Ok(servico);
-        });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return RespostaNaoAutorizada(ex);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Serviço não encontrado.",
+                detail: ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return RespostaValidacao(ex);
+        }
     }
 
     /// <summary>
@@ -159,53 +197,65 @@ public class ServicosController : ControllerBase
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> Excluir(int id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status501NotImplemented)]
+    public async Task<IActionResult> Excluir(int id)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
             await _service.ExcluirAsync(id, profissionalId);
 
             return NoContent();
-        });
-    }
-
-    private async Task<IActionResult> Executar(
-        Func<Task<IActionResult>> acao)
-    {
-        try
-        {
-            return await acao();
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { Mensagem = ex.Message });
+            return RespostaNaoAutorizada(ex);
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(new { Mensagem = ex.Message });
-        }
-        catch (ArgumentException ex)
-        {
-            if (!string.IsNullOrWhiteSpace(ex.ParamName))
-            {
-                var mensagemLimpa = ex.Message.Split(Environment.NewLine)[0];
-                ModelState.AddModelError(ex.ParamName, mensagemLimpa);
-                return ValidationProblem(ModelState);
-            }
-
-            return BadRequest(new { Mensagem = ex.Message });
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Serviço não encontrado.",
+                detail: ex.Message);
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new { Mensagem = ex.Message });
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Exclusão não permitida.",
+                detail: ex.Message);
         }
         catch (NotSupportedException ex)
         {
-            return StatusCode(501, new { Mensagem = ex.Message });
+            return Problem(
+                statusCode: StatusCodes.Status501NotImplemented,
+                title: "Operação não disponível.",
+                detail: ex.Message);
         }
+    }
+
+    private IActionResult RespostaNaoAutorizada(
+        UnauthorizedAccessException ex)
+    {
+        return Problem(
+            statusCode: StatusCodes.Status401Unauthorized,
+            title: "Não autorizado.",
+            detail: ex.Message);
+    }
+
+    private IActionResult RespostaValidacao(ArgumentException ex)
+    {
+        var campo = string.IsNullOrWhiteSpace(ex.ParamName)
+            ? string.Empty
+            : ex.ParamName;
+
+        var mensagem = ex.Message.Split(Environment.NewLine)[0];
+
+        ModelState.AddModelError(campo, mensagem);
+
+        return ValidationProblem(ModelState);
     }
 }
