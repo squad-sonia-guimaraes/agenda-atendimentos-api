@@ -49,6 +49,19 @@ public class AgendamentoRepository : IAgendamentoRepository
                 a.ProfissionalId == profissionalId);
     }
 
+    public async Task<Agendamento?> BuscarDetalhesPorIdAsync(
+    int agendamentoId,
+    int profissionalId)
+    {
+        return await _db.Agendamentos
+            .AsNoTracking()
+            .Include(a => a.Cliente)
+            .Include(a => a.Servico)
+            .FirstOrDefaultAsync(a =>
+                a.AgendamentoId == agendamentoId &&
+                a.ProfissionalId == profissionalId);
+    }
+
     public async Task<bool> VerificarConflitoAsync(
         DateTime horarioInicio,
         DateTime horarioFim,
