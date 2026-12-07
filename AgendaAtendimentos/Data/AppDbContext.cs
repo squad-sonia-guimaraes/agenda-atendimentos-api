@@ -133,14 +133,14 @@ public class AppDbContext : DbContext
             // Com cliente
             // Validar no Service que o ClienteId pertence a profissional
             builder.HasOne(a => a.Cliente)
-                .WithMany()
+                .WithMany(c => c.Agendamentos)
                 .HasForeignKey(a => a.ClienteId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Com serviço
             // Validar que o ServicoId pertence a profissional
             builder.HasOne(a => a.Servico)
-                .WithMany()
+                .WithMany(s => s.Agendamentos)
                 .HasForeignKey(a => a.ServicoId)
                 .OnDelete(DeleteBehavior.Restrict);
 

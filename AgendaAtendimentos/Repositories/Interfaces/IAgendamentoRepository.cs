@@ -14,6 +14,7 @@ public interface IAgendamentoRepository
         int agendamentoId,
         int profissionalId);
 
+    // Cliente + Servico para montar a resposta
     Task<Agendamento?> BuscarDetalhesPorIdAsync(
         int agendamentoId,
         int profissionalId);
@@ -23,15 +24,16 @@ public interface IAgendamentoRepository
         DateTime horarioFim,
         int profissionalId);
 
-    // Compartilhado com o CRUD de clientes
+    // Compartilha com o CRUD clientes
     Task<bool> ClientePossuiAgendamentosAsync(
         int clienteId,
         int profissionalId);
 
-    // Compartilhado com o CRUD de serviços
+    // Compartilha com o CRUD servicos.
     Task<bool> ServicoPossuiAgendamentosAsync(
         int servicoId,
         int profissionalId);
 
+    // Persiste as alteracoes
     Task SalvarAlteracoesAsync();
 }
