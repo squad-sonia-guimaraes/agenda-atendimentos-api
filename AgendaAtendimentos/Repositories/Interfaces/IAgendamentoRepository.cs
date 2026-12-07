@@ -14,6 +14,10 @@ public interface IAgendamentoRepository
         int agendamentoId,
         int profissionalId);
 
+    Task<Agendamento?> BuscarDetalhesPorIdAsync(
+        int agendamentoId,
+        int profissionalId);
+
     Task<bool> VerificarConflitoAsync(
         DateTime horarioInicio,
         DateTime horarioFim,
