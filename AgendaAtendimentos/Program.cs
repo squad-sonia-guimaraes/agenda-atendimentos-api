@@ -1,17 +1,17 @@
 using System.Reflection;
 using System.Text;
-using AgendaAtendimentos.Configuration;
-using AgendaAtendimentos.Data;
-using AgendaAtendimentos.Repositories;
-using AgendaAtendimentos.Repositories.Interfaces;
-using AgendaAtendimentos.Services;
-using AgendaAtendimentos.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using AgendaAtendimentos.Configuration;
+using AgendaAtendimentos.Data;
+using AgendaAtendimentos.Repositories;
+using AgendaAtendimentos.Repositories.Interfaces;
+using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +28,7 @@ builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
 builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
+builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
 
 // Registro dos Services
 builder.Services.AddHttpContextAccessor();
