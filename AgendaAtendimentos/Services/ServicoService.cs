@@ -9,10 +9,14 @@ namespace AgendaAtendimentos.Services;
 public class ServicoService : IServicoService
 {
     private readonly IServicoRepository _repository;
+    private readonly IAgendamentoRepository _agendamentoRepository;
 
-    public ServicoService(IServicoRepository repository)
+    public ServicoService(
+        IServicoRepository repository,
+        IAgendamentoRepository agendamentoRepository)
     {
         _repository = repository;
+        _agendamentoRepository = agendamentoRepository;
     }
 
     public async Task<ServicoResponse> CadastrarAsync(
@@ -79,22 +83,21 @@ public class ServicoService : IServicoService
 
     public async Task ExcluirAsync(int servicoId, int profissionalId)
     {
-        // var servico = await BuscarServicoAsync(servicoId, profissionalId);
+        var servico = await BuscarServicoAsync(servicoId, profissionalId);
 
-        // TODO:  Confirmar a assinatura de ServicoPossuiAgendamentosAsync no IAgendamentoRepository + bloquear a exclusão quando houver agendamentos
-        /*
         var possuiAgendamentos =
             await _agendamentoRepository.ServicoPossuiAgendamentosAsync(
                 servicoId,
                 profissionalId);
 
-        if (possuiAgendamentos) throw new InvalidOperationException("Não é permitido excluir um serviço com agendamentos vinculados.");
-        */
+        if (possuiAgendamentos)
+        {
+            throw new InvalidOperationException(
+                "Não é permitido excluir um serviço com agendamentos vinculados.");
+        }
 
-        // _repository.Excluir(servico);
-        // await _repository.SalvarAsync();
-
-        throw new NotSupportedException("A exclusão de serviços depende da integração com Agendamentos");
+        _repository.Excluir(servico);
+        await _repository.SalvarAsync();
     }
 
 
@@ -119,13 +122,23 @@ public class ServicoService : IServicoService
             nomeServico.Trim().Length < 2 ||
             nomeServico.Trim().Length > 100)
         {
-            throw new ArgumentException("O nome do serviço deve ter entre 2 e 100 caracteres");
+            throw new ArgumentException(
+                "O nome do serviço deve ter entre 2 e 100 caracteres",
+                nameof(CriarServicoRequest.NomeServico));
         }
 
-        if (duracaoMinutos < 5)
-            throw new ArgumentException("A duração de um atendimento deve ser de pelo menos 5 minutos");
+        if (duracaoMinutos < 5 || duracaoMinutos % 5 != 0)
+        {
+            throw new ArgumentException(
+                "A duração de um atendimento deve ser de pelo menos 5 minutos e múltipla de 5 minutos",
+                nameof(CriarServicoRequest.DuracaoMinutos));
+        }
 
-        if (preco < 0) throw new ArgumentException("O preço não pode ser negativo");
-
+        if (preco < 0)
+        {
+            throw new ArgumentException(
+                "O preço não pode ser negativo",
+                nameof(CriarServicoRequest.Preco));
+        }
     }
 }

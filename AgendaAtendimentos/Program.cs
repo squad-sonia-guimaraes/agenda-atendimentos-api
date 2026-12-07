@@ -28,15 +28,18 @@ builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
 builder.Services.AddScoped<IServicoRepository, ServicoRepository>();
+builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
 
 // Registro dos Services
 builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
 builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
+builder.Services.AddScoped<IStatusAgendamentoService, StatusAgendamentoService>();
 builder.Services.AddScoped<IServicoService, ServicoService>();
-
+builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 
 // Tratamento de erros
 builder.Services.AddProblemDetails();
@@ -94,7 +97,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "AgendaAtendimentos",
         Version = "v1",
-        Description = "API para gestão de profissionais, clientes e expediente."
+        Description = "API para gestão de profissionais, clientes, serviços, expediente e agendamentos."
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -149,3 +152,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

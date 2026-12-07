@@ -10,7 +10,8 @@ public class StatusAgendamentoService : IStatusAgendamentoService
 {
     private readonly IAgendamentoRepository _agendamentoRepository;
 
-    public StatusAgendamentoService(IAgendamentoRepository agendamentoRepository)
+    public StatusAgendamentoService(
+        IAgendamentoRepository agendamentoRepository)
     {
         _agendamentoRepository = agendamentoRepository;
     }
@@ -23,15 +24,17 @@ public class StatusAgendamentoService : IStatusAgendamentoService
         if (request.StatusAgendamento is not { } novoStatus)
             throw new ArgumentException("O status do agendamento é obrigatório.");
 
-        // TODO: Revisar as assinaturas do repository e o nome da propriedade de status
+        // Busca somente agendamentos da profissional 
         var agendamento = await _agendamentoRepository.BuscarPorIdAsync(
-            agendamentoId, profissionalId);
+            agendamentoId,
+            profissionalId);
 
-        if (agendamento == null) throw new KeyNotFoundException($"Agendamento {agendamentoId} não encontrado.");
+        if (agendamento is null) throw new KeyNotFoundException($"Agendamento {agendamentoId} não encontrado");
 
         ValidarTransicaoStatus(agendamento.StatusAgendamento, novoStatus);
 
         agendamento.StatusAgendamento = novoStatus;
+
         await _agendamentoRepository.SalvarAlteracoesAsync();
 
         return agendamento.ToResponse();
@@ -41,13 +44,15 @@ public class StatusAgendamentoService : IStatusAgendamentoService
         StatusAgendamento statusAtual,
         StatusAgendamento novoStatus)
     {
-        if (!Enum.IsDefined(novoStatus)) throw new ArgumentException("O status informado é inválido.");
+        if (!Enum.IsDefined(statusAtual) || !Enum.IsDefined(novoStatus)) throw new ArgumentException("O status informado é inválido");
 
-        if (statusAtual != StatusAgendamento.Agendado) throw new InvalidOperationException("Não é permitido alterar o status de um agendamento finalizado.");
+        // Somente agendamentos com 'Agendado' podem ser alterados
+        if (statusAtual != StatusAgendamento.Agendado) throw new InvalidOperationException("Não é permitido alterar o status de um agendamento JÁ finalizado");
 
-        if (novoStatus is not (StatusAgendamento.Concluido
-            or StatusAgendamento.Cancelado
-            or StatusAgendamento.Faltou))
+        // Verifica se o novo status é permitido
+        if (novoStatus != StatusAgendamento.Concluido &&
+            novoStatus != StatusAgendamento.Cancelado &&
+            novoStatus != StatusAgendamento.Faltou)
         {
             throw new InvalidOperationException($"Não é permitido alterar o status para {novoStatus}.");
         }

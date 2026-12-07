@@ -39,14 +39,11 @@ namespace AgendaAtendimentos.Services
             return MapearParaResponse(criado);
         }
 
-        public async Task<IEnumerable<ResponseExpediente>> ObterPorProfissionalId(int profissionalId)
+        public async Task<IEnumerable<ResponseExpediente>> ObterExpedientes()
         {
             var profissionalIdLogado = _usuarioLogadoService.ObterProfissionalId();
 
-            if (profissionalId != profissionalIdLogado)
-                throw new UnauthorizedAccessException("Você não tem permissão para visualizar os expedientes de outra profissional.");
-
-            var expedientes = await _expedienteRepository.ObterPorProfissionalId(profissionalId);
+            var expedientes = await _expedienteRepository.ObterPorProfissionalId(profissionalIdLogado);
 
             return expedientes.Select(MapearParaResponse);
         }
@@ -55,12 +52,9 @@ namespace AgendaAtendimentos.Services
         {
             var profissionalIdLogado = _usuarioLogadoService.ObterProfissionalId();
 
-            var existente = await _expedienteRepository.ObterPorId(id);
+            var existente = await _expedienteRepository.ObterPorId(id, profissionalIdLogado);
             if (existente is null)
                 return null;
-
-            if (existente.ProfissionalId != profissionalIdLogado)
-                throw new UnauthorizedAccessException("Você não tem permissão para alterar este expediente.");
 
             var horaInicio = TimeOnly.ParseExact(request.HoraInicio, "HH:mm");
             var horaFim = TimeOnly.ParseExact(request.HoraFim, "HH:mm");
@@ -80,12 +74,9 @@ namespace AgendaAtendimentos.Services
         {
             var profissionalIdLogado = _usuarioLogadoService.ObterProfissionalId();
 
-            var expediente = await _expedienteRepository.ObterPorId(id);
+            var expediente = await _expedienteRepository.ObterPorId(id, profissionalIdLogado);
             if (expediente is null)
                 return false;
-
-            if (expediente.ProfissionalId != profissionalIdLogado)
-                throw new UnauthorizedAccessException("Você não tem permissão para remover este expediente.");
 
             await _expedienteRepository.RemoverExpediente(expediente);
             return true;

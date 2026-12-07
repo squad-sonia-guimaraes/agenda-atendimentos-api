@@ -28,3 +28,6 @@ jobs:
 
       - name: Compilar solucao
         run: dotnet build AgendaAtendimentos.slnx --configuration Release --no-restore
+
+      - name: Executar testes
+        run: dotnet test AgendaAtendimentos.slnx --configuration Release --no-build

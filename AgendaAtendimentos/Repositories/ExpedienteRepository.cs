@@ -1,4 +1,4 @@
-﻿using AgendaAtendimentos.Data; // ajuste para o namespace do seu AppDbContext
+﻿using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -21,11 +21,11 @@ namespace AgendaAtendimentos.Repositories
             return expediente;
         }
 
-        public async Task<Expediente?> ObterPorId(int id)
+        public async Task<Expediente?> ObterPorId(int id, int profissionalId)
         {
             return await _context.Expedientes
                 .AsNoTracking()
-                .FirstOrDefaultAsync(e => e.Id == id);
+                .FirstOrDefaultAsync(e => e.Id == id && e.ProfissionalId == profissionalId);
         }
 
         public async Task<IEnumerable<Expediente>> ObterPorProfissionalId(int profissionalId)
@@ -44,6 +44,7 @@ namespace AgendaAtendimentos.Repositories
             await _context.SaveChangesAsync();
             return expediente;
         }
+
         public async Task<bool> ExisteExpedienteNoDia(int profissionalId, DayOfWeek diaSemana, int? ignorarExpedienteId = null)
         {
             return await _context.Expedientes
@@ -53,6 +54,7 @@ namespace AgendaAtendimentos.Repositories
                     e.DiaSemana == diaSemana &&
                     (!ignorarExpedienteId.HasValue || e.Id != ignorarExpedienteId.Value));
         }
+
         public async Task RemoverExpediente(Expediente expediente)
         {
             _context.Expedientes.Remove(expediente);
