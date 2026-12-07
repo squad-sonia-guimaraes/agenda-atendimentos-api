@@ -17,6 +17,9 @@ namespace AgendaAtendimentos.Controllers
             _expedienteService = expedienteService;
         }
 
+        /// <summary>
+        /// Cadastra um novo expediente para a profissional autenticada.
+        /// </summary>
         [HttpPost]
         [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -34,6 +37,9 @@ namespace AgendaAtendimentos.Controllers
             }
         }
 
+        /// <summary>
+        /// Lista todos os expedientes de uma profissional autenticada.
+        /// </summary>
         [HttpGet]
         [ProducesResponseType(typeof(IEnumerable<ResponseExpediente>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -43,6 +49,9 @@ namespace AgendaAtendimentos.Controllers
             return Ok(expedientes);
         }
 
+        /// <summary>
+        /// Atualiza um expediente de uma profissional autenticada.
+        /// </summary>
         [HttpPut("{id:int}")]
         [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -64,6 +73,9 @@ namespace AgendaAtendimentos.Controllers
             }
         }
 
+        /// <summary>
+        /// Deleta um expediente de uma profissional autenticada.
+        /// </summary>
         [HttpDelete("{id:int}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
