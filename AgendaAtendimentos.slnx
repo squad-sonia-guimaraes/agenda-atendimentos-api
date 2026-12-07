@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="AgendaAtendimentos/AgendaAtendimentos.csproj" />
+  <Project Path="AgendaAtendimentos.Tests/AgendaAtendimentos.Tests.csproj" />
 </Solution>
