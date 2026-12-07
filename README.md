@@ -1,99 +1,174 @@
-# Agenda Atendimentos API
+<div align="center">
 
-API REST desenvolvida em **.NET 10** com **Entity Framework Core** e **SQLite** para o gerenciamento de profissionais, clientes, serviços, expedientes e agendamentos de atendimentos.
+# 🌸 Agenda Atendimentos API ✨
 
----
+**Organização, leveza e precisão para a rotina de profissionais autônomas.**
 
-## Para pensar antes de começar
+![.NET](https://img.shields.io/badge/.NET-10.0-F48FB1?style=for-the-badge&logo=dotnet&logoColor=white)
+![EF Core](https://img.shields.io/badge/EF_Core-10.0-CE93D8?style=for-the-badge&logo=databricks&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-Database-F8BBD0?style=for-the-badge&logo=sqlite&logoColor=4A148C)
+![JWT](https://img.shields.io/badge/Auth-JWT_Bearer-BA68C8?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+![Swagger](https://img.shields.io/badge/Docs-Swagger_UI-F06292?style=for-the-badge&logo=swagger&logoColor=white)
 
-- **Quem é a profissional:** Profissional autônoma ou prestadora de serviços individuais (como estética, saúde, consultoria ou beleza) que realiza atendimentos com hora marcada e precisa organizar sua rotina sem depender de anotações manuais ou mensagens soltas.
-- **Qual é o problema:** O controle manual de horários (em cadernos, planilhas ou conversas informais) gera conflitos de agenda, esquecimentos, falta de clareza sobre os dias e horários disponíveis e perda de histórico dos clientes e serviços realizados.
-- **Frase-guia:** Organizar a rotina de atendimentos de profissionais autônomas em um só lugar, evitando conflitos de horário. Permitir que cada profissional cadastre seus serviços, clientes e expedientes de forma simples e segura. Garantir agilidade no agendamento e rastreabilidade dos atendimentos realizados.
+*API REST desenvolvida em **.NET 10** com **Entity Framework Core** e **SQLite** para gerenciamento de profissionais, clientes, serviços, expedientes e agendamentos com hora marcada.*
 
----
+[💭 Visão do Produto](#-para-pensar-antes-de-começar) •
+[🎯 Problema & MVP](#-problema-público-mvp-e-escopo-futuro) •
+[🎀 Modelo de Dados](#-modelo-de-dados-e-relacionamentos) •
+[🚀 Como Executar](#-como-executar-localmente)
 
-## Problema, Público, MVP e Escopo Futuro
-
-### Problema
-Profissionais que trabalham com hora marcada enfrentam dificuldades para conciliar o cadastro de clientes, o catálogo de serviços, a definição dos dias/horários de trabalho e a marcação de atendimentos sem sobreposição de horários ou perda de dados.
-
-### Público-alvo
-Profissionais autônomas e pequenas prestadoras de serviço que gerenciam a própria agenda de atendimentos e precisam de uma ferramenta direta para controlar horários e clientes.
-
-### Escopo do MVP
-O Produto Mínimo Viável (MVP) concentra as funcionalidades essenciais para operar uma agenda funcional e segura:
-- **Autenticação e isolamento:** cadastro e login de profissionais com autenticação via JWT, garantindo que cada profissional acesse e gerencie apenas seus próprios dados.
-- **Gestão de Clientes:** cadastro, consulta, atualização e remoção de clientes da profissional.
-- **Gestão de Serviços:** cadastro e manutenção dos serviços oferecidos (nome, duração, valor/descrição).
-- **Gestão de Expediente:** definição dos dias da semana e intervalos de início e fim em que a profissional atende.
-- **Gestão de Agendamentos:** criação, listagem, atualização de status e cancelamento/remoção de agendamentos vinculando cliente, profissional e serviço, com validação de horário.
-
-### Fora do MVP (Extras / Evoluções Futuras)
-Funcionalidades que agregam valor, mas foram deixadas fora do MVP para priorizar a entrega do fluxo principal com qualidade dentro do prazo:
-- **Cálculo automático de horários livres (slots disponíveis):** exige cruzar em tempo real o expediente da profissional, a duração de cada serviço e os agendamentos já marcados.
-- **Bloqueio de horários de almoço, pausas e folgas pontuais/feriados:** aumenta a complexidade das regras de exceção de calendário além do expediente semanal padrão.
-- **Notificações e lembretes automáticos (e-mail/WhatsApp):** depende de integração com serviços externos de mensageria.
-- **Agendamento público pelo próprio cliente:** requer fluxo separado de visualização sem autenticação completa da profissional.
+</div>
 
 ---
 
-## Modelo de Dados e Relacionamentos
+## 💭 Para pensar antes de começar
 
-### Visão Geral dos Relacionamentos
-- **Profissional (1) ── (N) Expediente:** uma profissional possui vários registros de expediente (um por dia da semana em que atende); cada expediente pertence a uma única profissional.
-- **Profissional (1) ── (N) Cliente:** uma profissional gerencia vários clientes.
-- **Profissional (1) ── (N) Servico:** uma profissional oferece vários serviços.
-- **Profissional (1) ── (N) Agendamento:** uma profissional realiza vários agendamentos.
-- **Cliente (N) ── (N) Servico (via `Agendamento`):** um cliente pode contratar vários serviços ao longo do tempo e um serviço pode ser agendado por vários clientes. A entidade **`Agendamento`** atua como **tabela intermediária com dados próprios** (data/hora do atendimento, status do agendamento, observações e vínculo com a profissional).
+> *"Organizar a rotina de atendimentos de profissionais autônomas em um só lugar, evitando conflitos de horário. Permitir que cada profissional cadastre seus serviços, clientes e expedientes de forma simples e segura. Garantir agilidade no agendamento e rastreabilidade dos atendimentos realizados."*
 
-### Diagrama Entidade-Relacionamento (Mermaid)
+- 👩‍💼 **Quem é a profissional:** Profissional autônoma ou prestadora de serviços individuais (como estética, saúde, consultoria ou beleza) que realiza atendimentos com hora marcada e precisa organizar sua rotina sem depender de anotações manuais ou mensagens soltas.
+- 📓 **Qual é o problema:** O controle manual de horários (em cadernos, planilhas ou conversas informais) gera conflitos de agenda, esquecimentos, falta de clareza sobre os dias e horários disponíveis e perda de histórico dos clientes e serviços realizados.
 
-```mermaid
-erDiagram
-    PROFISSIONAL ||--o{ EXPEDIENTE : "define"
-    PROFISSIONAL ||--o{ CLIENTE : "gerencia"
-    PROFISSIONAL ||--o{ SERVICO : "oferece"
-    PROFISSIONAL ||--o{ AGENDAMENTO : "realiza"
-    CLIENTE ||--o{ AGENDAMENTO : "participa"
-    SERVICO ||--o{ AGENDAMENTO : "compõe"
+---
 
-    PROFISSIONAL {
-        int Id PK
-        string Nome
-        string Email
-        string SenhaHash
-    }
+## 🎯 Problema, Público, MVP e Escopo Futuro
 
-    EXPEDIENTE {
-        int Id PK
-        int ProfissionalId FK
-        int DiaSemana
-        time HoraInicio
-        time HoraFim
-    }
+### 🌷 O Problema & Público-alvo
+* **Problema:** Profissionais que trabalham com hora marcada enfrentam dificuldades para conciliar o cadastro de clientes, o catálogo de serviços, a definição dos dias/horários de trabalho e a marcação de atendimentos sem sobreposição de horários ou perda de dados.
+* **Público-alvo:** Profissionais autônomas e pequenas prestadoras de serviço que gerenciam a própria agenda de atendimentos e precisam de uma ferramenta direta para controlar horários e clientes.
 
-    CLIENTE {
-        int Id PK
-        int ProfissionalId FK
-        string Nome
-        string Telefone
-        string Email
-    }
+### ✨ Escopo do MVP vs. Evoluções Futuras
 
-    SERVICO {
-        int Id PK
-        int ProfissionalId FK
-        string Nome
-        decimal Preco
-        int DuracaoMinutos
-    }
+| 💖 Escopo do MVP (Entregue) | 🌸 Fora do MVP (Evoluções Futuras) |
+| :--- | :--- |
+| **Autenticação e isolamento:** cadastro e login com **JWT**, garantindo que cada profissional acesse apenas seus próprios dados. | **Cálculo automático de slots livres:** cruzar em tempo real expediente, duração do serviço e horários já ocupados. |
+| **Gestão de Clientes:** cadastro, consulta, atualização e remoção (com proteção contra exclusão se houver agendamentos). | **Bloqueio de pausas e folgas:** regras de exceção para almoço, feriados e folgas pontuais. |
+| **Gestão de Serviços:** catálogo completo com nome, duração em minutos e valor. | **Notificações automáticas:** envio de lembretes por e-mail ou WhatsApp. |
+| **Gestão de Expediente:** definição dos dias da semana e intervalos de início e fim de atendimento. | **Agendamento público:** link externo para o próprio cliente solicitar horário. |
+| **Gestão de Agendamentos:** criação, listagem, mudança de status e cancelamento com validação de conflito e horário de expediente. | **Relatórios avançados:** gráficos comparativos de recorrência e ticket médio. |
 
-    AGENDAMENTO {
-        int Id PK
-        int ProfissionalId FK
-        int ClienteId FK
-        int ServicoId FK
-        datetime DataHora
-        string Status
-        string Observacoes
-    }
+---
+
+## 🎀 Modelo de Dados e Relacionamentos
+
+<div align="center">
+
+![Diagrama Entidade-Relacionamento](docs/diagrama-er.png)
+
+</div>
+
+
+## Como Executar Localmente
+
+
+
+### Pré-requisitos
+
+**.NET 10 SDK** instalado (`dotnet --version` deve retornar `10.x`).
+**EF Core CLI** (`dotnet ef`), caso queira rodar comandos de migration diretamente pelo terminal:
+```bash
+
+dotnet tool install --global dotnet-ef
+
+```
+
+### Clonar o repositório e entrar na pasta do projeto
+
+```bash
+
+git clone https://github.com/squad-sonia-guimaraes/agenda-atendimentos-api
+
+cd agenda-atendimentos-api/AgendaAtendimentos
+
+```
+
+### Configurar as variáveis / User Secrets (JWT e Banco de Dados)
+
+```bash
+
+dotnet user-secrets init
+
+dotnet user-secrets set "Jwt:Key" "chave-super-secreta-com-pelo-menos-32-caracteres-aqui"
+
+dotnet user-secrets set "Jwt:Issuer" "AgendaAtendimentos"
+
+dotnet user-secrets set "Jwt:Audience" "AgendaAtendimentosClient"
+
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Data Source=agenda_atendimento.db"
+
+````
+
+## 💖 Agradecimentos
+
+Um agradecimento muito especial a todas as pessoas que fizeram parte dessa jornada e tornaram este projeto possível! 🌸✨
+
+### 🌷 Squad & Contribuidoras
+Obrigada às meninas do squad pela parceria, troca de ideias, revisões de código, organização e dedicação em cada etapa do desenvolvimento:
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="140">
+        <a href="https://github.com/rcarnevali">
+          <img src="https://github.com/rcarnevali.png?size=120" width="76px" alt="Rafaella" /><br />
+          <sub><b>✨ Rafaella</b></sub>
+        </a><br />
+        <a href="https://github.com/rcarnevali">
+          <img src="https://img.shields.io/badge/@rcarnevali-F8BBD0?style=flat-square" alt="@rcarnevali" />
+        </a>
+      </td>
+      <td align="center" width="140">
+        <a href="https://github.com/MaaLuu21">
+          <img src="https://github.com/MaaLuu21.png?size=120" width="76px" alt="Maria Luiza" /><br />
+          <sub><b>🌸 Maria Luiza</b></sub>
+        </a><br />
+        <a href="https://github.com/MaaLuu21">
+          <img src="https://img.shields.io/badge/@MaaLuu21-F48FB1?style=flat-square" alt="@MaaLuu21" />
+        </a>
+      </td>
+      <td align="center" width="140">
+        <a href="https://github.com/laucraveiro">
+          <img src="https://github.com/laucraveiro.png?size=120" width="76px" alt="Laura" /><br />
+          <sub><b>🌷 Laura</b></sub>
+        </a><br />
+        <a href="https://github.com/laucraveiro">
+          <img src="https://img.shields.io/badge/@laucraveiro-E1BEE7?style=flat-square" alt="@laucraveiro" />
+        </a>
+      </td>
+      <td align="center" width="140">
+        <a href="https://github.com/elis-brasil">
+          <img src="https://github.com/elis-brasil.png?size=120" width="76px" alt="Elis" /><br />
+          <sub><b>💖 Elis</b></sub>
+        </a><br />
+        <a href="https://github.com/elis-brasil">
+          <img src="https://img.shields.io/badge/@elis--brasil-F8BBD0?style=flat-square" alt="@elis-brasil" />
+        </a>
+      </td>
+      <td align="center" width="140">
+        <a href="https://github.com/adrienne1b">
+          <img src="https://github.com/adrienne1b.png?size=120" width="76px" alt="Adrienne" /><br />
+          <sub><b>🦋 Adrienne</b></sub>
+        </a><br />
+        <a href="https://github.com/adrienne1b">
+          <img src="https://img.shields.io/badge/@adrienne1b-CE93D8?style=flat-square" alt="@adrienne1b" />
+        </a>
+      </td>
+    </tr>
+  </table>
+</div>
+
+### 💜 WoMakersCode
+Agradecemos à **WoMakersCode** pela idealização e realização do bootcamp, pelo acolhimento, pela comunidade inspiradora e por impulsionar mulheres na tecnologia com tanta oportunidade de aprendizado prático em **.NET**, arquitetura, boas práticas e trabalho em equipe.🦋✨
+
+---
+
+<div align="center">
+
+![Feito com Amor](https://img.shields.io/badge/Feito%20com-%F0%9F%92%96-F8BBD0?style=for-the-badge)
+![Café](https://img.shields.io/badge/Movido%20a-%E2%98%95-E1BEE7?style=for-the-badge)
+![.NET 10](https://img.shields.io/badge/.NET-10-F48FB1?style=for-the-badge&logo=dotnet&logoColor=white)
+
+<br />
+
+ **Squad Sonia Guimarães**
+
+</div>
