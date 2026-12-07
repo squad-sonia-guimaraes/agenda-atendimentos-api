@@ -1,16 +1,18 @@
 ﻿using AgendaAtendimentos.DTOs.Expediente;
 using AgendaAtendimentos.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AgendaAtendimentos.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
-    public class ExpedienteController : ControllerBase
+    [Authorize]
+    [Route("api/expedientes")]
+    public class ExpedientesController : ControllerBase
     {
         private readonly IExpedienteService _expedienteService;
 
-        public ExpedienteController(IExpedienteService expedienteService)
+        public ExpedientesController(IExpedienteService expedienteService)
         {
             _expedienteService = expedienteService;
         }
@@ -18,6 +20,7 @@ namespace AgendaAtendimentos.Controllers
         [HttpPost]
         [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> CriarExpediente([FromBody] RequestCriarExpediente request)
         {
             try
@@ -31,25 +34,19 @@ namespace AgendaAtendimentos.Controllers
             }
         }
 
-        [HttpGet("profissional/{profissionalId:int}")]
+        [HttpGet]
         [ProducesResponseType(typeof(IEnumerable<ResponseExpediente>), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        public async Task<ActionResult<IEnumerable<ResponseExpediente>>> ObterPorProfissional(int profissionalId)
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<ActionResult<IEnumerable<ResponseExpediente>>> Listar()
         {
-            try
-            {
-                var expedientes = await _expedienteService.ObterPorProfissionalId(profissionalId);
-                return Ok(expedientes);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { mensagem = ex.Message });
-            }
+            var expedientes = await _expedienteService.ObterExpedientes();
+            return Ok(expedientes);
         }
 
         [HttpPut("{id:int}")]
         [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ResponseExpediente>> Atualizar(int id, [FromBody] RequestAtualizarExpediente request)
         {
@@ -69,6 +66,7 @@ namespace AgendaAtendimentos.Controllers
 
         [HttpDelete("{id:int}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Remover(int id)
         {

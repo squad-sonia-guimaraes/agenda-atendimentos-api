@@ -57,9 +57,46 @@ public class ExpedienteServiceTests
     }
 
     [Fact]
-    public async Task ObterPorProfissionalId_QuandoOutroProfissional_DeveLancarUnauthorizedAccessException()
+    public async Task ObterExpedientes_DeveBuscarApenasDaProfissionalLogada()
     {
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            _service.ObterPorProfissionalId(profissionalId: 99));
+        _repoMock
+            .Setup(r => r.ObterPorProfissionalId(1))
+            .ReturnsAsync(new List<Expediente>());
+
+        await _service.ObterExpedientes();
+
+        _repoMock.Verify(r => r.ObterPorProfissionalId(1), Times.Once);
+    }
+
+    [Fact]
+    public async Task AtualizarExpediente_QuandoNaoEncontradoParaProfissionalLogada_DeveRetornarNull()
+    {
+        _repoMock
+            .Setup(r => r.ObterPorId(10, 1))
+            .ReturnsAsync((Expediente?)null);
+
+        var request = new RequestAtualizarExpediente
+        {
+            HoraInicio = "08:00",
+            HoraFim = "12:00"
+        };
+
+        var resultado = await _service.AtualizarExpediente(10, request);
+
+        Assert.Null(resultado);
+        _repoMock.Verify(r => r.AtualizarExpediente(It.IsAny<Expediente>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RemoverExpediente_QuandoNaoEncontradoParaProfissionalLogada_DeveRetornarFalse()
+    {
+        _repoMock
+            .Setup(r => r.ObterPorId(10, 1))
+            .ReturnsAsync((Expediente?)null);
+
+        var removido = await _service.RemoverExpediente(10);
+
+        Assert.False(removido);
+        _repoMock.Verify(r => r.RemoverExpediente(It.IsAny<Expediente>()), Times.Never);
     }
 }
