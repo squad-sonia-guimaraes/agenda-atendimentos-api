@@ -2,8 +2,8 @@ namespace AgendaAtendimentos.Enums;
 
 public enum StatusAgendamento
 {
-    Agendado = 0,
-    Concluido = 1,
-    Cancelado = 2,
-    Faltou = 3
+    Agendado = 1,
+    Concluido = 2,
+    Cancelado = 3,
+    Faltou = 4
 }
