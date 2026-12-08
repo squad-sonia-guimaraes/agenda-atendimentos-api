@@ -40,6 +40,7 @@ builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
 builder.Services.AddScoped<IStatusAgendamentoService, StatusAgendamentoService>();
 builder.Services.AddScoped<IServicoService, ServicoService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
+builder.Services.AddScoped<IFaturamentoService, FaturamentoService>();
 
 // Tratamento de erros
 builder.Services.AddProblemDetails();
