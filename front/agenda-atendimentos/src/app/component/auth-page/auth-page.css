@@ -1,0 +1,61 @@
+.auth-container {
+  max-width: 420px;
+  margin: 40px auto;
+  font-family: sans-serif;
+}
+
+.abas {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.abas button {
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.abas button.ativa {
+  font-weight: bold;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-form input {
+  padding: 8px;
+}
+
+.auth-form button[type='submit'] {
+  padding: 10px;
+  cursor: pointer;
+}
+
+.erro-box {
+  margin-top: 14px;
+  padding: 10px;
+  background-color: #fdecea;
+  color: #8a1c13;
+  border-radius: 4px;
+}
+
+.sessao-box {
+  margin-top: 20px;
+  padding: 12px;
+  background-color: #eef6ee;
+  border-radius: 4px;
+}
+
+.token-texto {
+  word-break: break-all;
+  font-size: 12px;
+}
