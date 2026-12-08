@@ -132,6 +132,6 @@ public class AgendamentoRepositoryTests : IDisposable
         StatusAgendamento = status,
         HorarioInicio = inicio,
         HorarioFim = inicio.AddHours(1),
-        PrecoCobrado = 100m
+        ValorAtendimento = 100m
     };
 }
