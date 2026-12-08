@@ -1,6 +1,5 @@
 using AgendaAtendimentos.DTOs.Faturamento;
-using AgendaAtendimentos.Exceptions;
-using AgendaAtendimentos.Models;
+using AgendaAtendimentos.Enums;
 using AgendaAtendimentos.Repositories.Interfaces;
 using AgendaAtendimentos.Services.Interfaces;
 
@@ -22,10 +21,10 @@ public class FaturamentoService(IAgendamentoRepository agendamentoRepository) : 
             .ListarConcluidosPorMesAsync(profissionalId, mes, ano, cancellationToken);
 
         var concluidos = agendamentos
-            .Where(a => a.Status == StatusAgendamento.Concluido)
+            .Where(a => a.StatusAgendamento == StatusAgendamento.Concluido)
             .ToList();
 
-        var valorTotal = concluidos.Sum(a => a.PrecoCobrado);
+        var valorTotal = concluidos.Sum(a => a.ValorAtendimento);
 
         return new FaturamentoMensalResponse(
             Mes: mes,
@@ -37,11 +36,11 @@ public class FaturamentoService(IAgendamentoRepository agendamentoRepository) : 
     private static void Validar(int mes, int ano)
     {
         if (mes is < 1 or > 12)
-            throw new ValidacaoException("O mês deve estar entre 1 e 12.");
+            throw new ArgumentException("O mês deve estar entre 1 e 12.");
 
         var anoMaximo = DateTime.UtcNow.Year + 1;
 
         if (ano < AnoMinimo || ano > anoMaximo)
-            throw new ValidacaoException($"O ano deve estar entre {AnoMinimo} e {anoMaximo}.");
+            throw new ArgumentException($"O ano deve estar entre {AnoMinimo} e {anoMaximo}.");
     }
 }
