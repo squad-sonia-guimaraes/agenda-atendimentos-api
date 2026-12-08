@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -22,6 +22,8 @@ export class AuthPage {
   private readonly loginUrl = `${this.apiUrl}/api/auth/login`;
   private readonly registerUrl = `${this.apiUrl}/api/auth/cadastro`;
 
+  autenticado = output<AuthResponse>();
+
   modo = signal<'login' | 'cadastro'>('login');
   nome = '';
   email = '';
@@ -38,6 +40,9 @@ export class AuthPage {
   trocarModo(novoModo: 'login' | 'cadastro'): void {
     this.modo.set(novoModo);
     this.erro.set(null);
+    this.nome = '';
+    this.email = '';
+    this.senha = '';
   }
 
   onSubmit(): void {
@@ -74,6 +79,7 @@ export class AuthPage {
     this.carregando.set(false);
     localStorage.setItem('token', dados.token);
     localStorage.setItem('auth_sessao', JSON.stringify(dados));
+    this.autenticado.emit(dados);
   }
 
   private tratarErro(err: HttpErrorResponse): void {
@@ -105,6 +111,9 @@ export class AuthPage {
 
   logout(): void {
     this.sessao.set(null);
+    this.nome = '';
+    this.email = '';
+    this.senha = '';
     localStorage.removeItem('token');
     localStorage.removeItem('auth_sessao');
   }

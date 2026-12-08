@@ -18,8 +18,10 @@ export interface AuthResponse {
 }
 
 export interface ProblemDetailsError {
+  type?: string;
   title?: string;
-  detail?: string;
   status?: number;
+  detail?: string;
+  instance?: string;
   errors?: Record<string, string[]>;
 }

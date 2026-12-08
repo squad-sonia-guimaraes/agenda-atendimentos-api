@@ -1,83 +1,95 @@
-<p>auth-page works!</p>
-<div class="auth-container">
-  <h2>AgendaAtendimentos — Teste de Auth</h2>
+<div class="girly-wrapper">
+  <div class="auth-card">
+    <div class="badge">♡ pretty girls code · AgendaAtendimentos</div>
+    <h2>AgendaAtendimentos</h2>
+    <p class="subtitulo">Acesse ou crie sua conta com estilo ✨</p>
 
-  <div class="abas">
-    <button
-      type="button"
-      [class.ativa]="modo === 'login'"
-      (click)="trocarModo('login')"
-    >
-      Login
-    </button>
-    <button
-      type="button"
-      [class.ativa]="modo === 'cadastro'"
-      (click)="trocarModo('cadastro')"
-    >
-      Cadastro
-    </button>
-  </div>
+    <div class="abas" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        [class.ativa]="modo() === 'login'"
+        (click)="trocarModo('login')"
+      >
+        Entrar
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.ativa]="modo() === 'cadastro'"
+        (click)="trocarModo('cadastro')"
+      >
+        Cadastro
+      </button>
+    </div>
 
-  <form (ngSubmit)="onSubmit()" class="auth-form">
-    @if (modo === 'cadastro') {
+    <form (ngSubmit)="onSubmit()" class="auth-form">
+      @if (modo() === 'cadastro') {
+        <label>
+          <span>Nome</span>
+          <input
+            type="text"
+            name="nome"
+            [(ngModel)]="nome"
+            placeholder="Seu nome"
+            required
+          />
+        </label>
+      }
+
       <label>
-        Nome
+        <span>E-mail</span>
         <input
-          type="text"
-          name="nome"
-          [(ngModel)]="nome"
-          placeholder="Seu nome"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="voce@exemplo.com"
           required
         />
       </label>
+
+      <label>
+        <span>Senha</span>
+        <input
+          type="password"
+          name="senha"
+          [(ngModel)]="senha"
+          placeholder="Sua senha"
+          required
+        />
+      </label>
+
+      <button type="submit" class="btn-principal" [disabled]="carregando()">
+        @if (carregando()) {
+          Enviando com carinho... ♡
+        } @else if (modo() === 'login') {
+          Entrar na agenda ♡
+        } @else {
+          Criar minha conta ✨
+        }
+      </button>
+    </form>
+
+    @if (erro()) {
+      <div class="erro-box">
+        <span>🌷</span>
+        <span>{{ erro() }}</span>
+      </div>
     }
 
-    <label>
-      E-mail
-      <input
-        type="email"
-        name="email"
-        [(ngModel)]="email"
-        placeholder="user@example.com"
-        required
-      />
-    </label>
-
-    <label>
-      Senha
-      <input
-        type="password"
-        name="senha"
-        [(ngModel)]="senha"
-        placeholder="Sua senha"
-        required
-      />
-    </label>
-
-    <button type="submit" [disabled]="carregando">
-      @if (carregando) {
-        Enviando...
-      } @else if (modo === 'login') {
-        Entrar
-      } @else {
-        Cadastrar
-      }
-    </button>
-  </form>
-
-  @if (erro) {
-    <div class="erro-box">{{ erro }}</div>
-  }
-
-  @if (sessao) {
-    <div class="sessao-box">
-      <strong>Autenticado com sucesso!</strong>
-      <p><strong>Profissional:</strong> {{ sessao.nome }} (ID: {{ sessao.profissionalId }})</p>
-      <p><strong>E-mail:</strong> {{ sessao.email }}</p>
-      <p><strong>Expira em:</strong> {{ sessao.expiraEm | date: 'short' }}</p>
-      <p class="token-texto"><strong>Token:</strong> {{ sessao.token }}</p>
-      <button type="button" (click)="logout()">Sair / Limpar Token</button>
-    </div>
-  }
+    @if (sessao(); as dadosSessao) {
+      <div class="sessao-box">
+        <div class="sessao-topo">
+          <strong>✨ Autenticado com sucesso!</strong>
+          <span class="pill-id">#{{ dadosSessao.profissionalId }}</span>
+        </div>
+        <p><strong>Profissional:</strong> {{ dadosSessao.nome }}</p>
+        <p><strong>E-mail:</strong> {{ dadosSessao.email }}</p>
+        <p><strong>Expira em:</strong> {{ dadosSessao.expiraEm | date: 'short' }}</p>
+        <button type="button" class="btn-sair" (click)="logout()">
+          Sair da sessão
+        </button>
+      </div>
+    }
+  </div>
 </div>

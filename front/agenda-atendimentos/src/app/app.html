@@ -1,1 +1,5 @@
-<app-auth-page />
+@if (sessao(); as dadosSessao) {
+  <app-dashboard-page [sessao]="dadosSessao" (sair)="aoSair()" />
+} @else {
+  <app-auth-page (autenticado)="aoAutenticar($event)" />
+}
