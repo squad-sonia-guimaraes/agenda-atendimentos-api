@@ -34,7 +34,7 @@ public interface IAgendamentoRepository
         int servicoId,
         int profissionalId);
 
-    Task<IReadOnlyList<Agendamento>> ListarConcluidosPorMesAsync(
+    Task<IReadOnlyList<Agendamento>> ObterConcluidosPorMesAsync(
         int profissionalId,
         int mes,
         int ano,

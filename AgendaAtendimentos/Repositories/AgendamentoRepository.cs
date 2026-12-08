@@ -95,7 +95,7 @@ public class AgendamentoRepository : IAgendamentoRepository
                 a.ProfissionalId == profissionalId);
     }
 
-    public async Task<IReadOnlyList<Agendamento>> ListarConcluidosPorMesAsync(
+    public async Task<IReadOnlyList<Agendamento>> ObterConcluidosPorMesAsync(
         int profissionalId,
         int mes,
         int ano,

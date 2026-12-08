@@ -18,7 +18,7 @@ public class FaturamentoService(IAgendamentoRepository agendamentoRepository) : 
         Validar(mes, ano);
 
         var agendamentos = await agendamentoRepository
-            .ListarConcluidosPorMesAsync(profissionalId, mes, ano, cancellationToken);
+            .ObterConcluidosPorMesAsync(profissionalId, mes, ano, cancellationToken);
 
         var concluidos = agendamentos
             .Where(a => a.StatusAgendamento == StatusAgendamento.Concluido)
@@ -26,11 +26,13 @@ public class FaturamentoService(IAgendamentoRepository agendamentoRepository) : 
 
         var valorTotal = concluidos.Sum(a => a.ValorAtendimento);
 
-        return new FaturamentoMensalResponse(
-            Mes: mes,
-            Ano: ano,
-            ValorTotal: valorTotal,
-            QuantidadeAtendimentosConcluidos: concluidos.Count);
+        return new FaturamentoMensalResponse
+        {
+            Mes = mes,
+            Ano = ano,
+            ValorTotal = concluidos.Sum(a => a.ValorAtendimento),
+            QuantidadeAtendimentosConcluidos = concluidos.Count
+        };
     }
 
     private static void Validar(int mes, int ano)
