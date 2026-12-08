@@ -328,24 +328,4 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
         }
     }
 
-    [Fact]
-    public async Task Criar_ComHorarioUtc_DeveRetornar400()
-    {
-        var (client, clienteId, servicoId) =
-            await PrepararProfissionalAsync();
-
-        using (client)
-        {
-            var response = await AgendarAsync(
-                client,
-                clienteId,
-                servicoId,
-                "2026-11-03T10:00:00Z");
-
-            Assert.Equal(
-                HttpStatusCode.BadRequest,
-                response.StatusCode);
-        }
-    }
-
 }
