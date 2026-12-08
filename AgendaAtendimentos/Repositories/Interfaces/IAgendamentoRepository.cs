@@ -33,5 +33,11 @@ public interface IAgendamentoRepository
         int servicoId,
         int profissionalId);
 
+    Task<IReadOnlyList<Agendamento>> ListarConcluidosPorMesAsync(
+        int profissionalId,
+        int mes,
+        int ano,
+        CancellationToken cancellationToken = default);
+
     Task SalvarAlteracoesAsync();
 }

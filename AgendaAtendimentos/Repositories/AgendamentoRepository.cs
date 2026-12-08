@@ -95,6 +95,32 @@ public class AgendamentoRepository : IAgendamentoRepository
                 a.ProfissionalId == profissionalId);
     }
 
+    public async Task<IReadOnlyList<Agendamento>> ListarConcluidosPorMesAsync(
+        int profissionalId,
+        int mes,
+        int ano,
+        CancellationToken cancellationToken = default)
+    {
+        if (mes is < 1 or > 12)
+            throw new ArgumentOutOfRangeException(nameof(mes), mes, "O mês deve estar entre 1 e 12.");
+
+        if (ano is < 1 or > 9999)
+            throw new ArgumentOutOfRangeException(nameof(ano), ano, "Ano inválido.");
+
+        var inicioDoMes = new DateTime(ano, mes, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var inicioDoProximoMes = inicioDoMes.AddMonths(1);
+
+        return await _db.Agendamentos
+            .AsNoTracking()
+            .Where(a =>
+                a.ProfissionalId == profissionalId &&
+                a.StatusAgendamento == StatusAgendamento.Concluido &&
+                a.HorarioInicio >= inicioDoMes &&
+                a.HorarioInicio < inicioDoProximoMes)
+            .OrderBy(a => a.HorarioInicio)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task SalvarAlteracoesAsync()
     {
         await _db.SaveChangesAsync();
