@@ -31,7 +31,7 @@ public class FaturamentoServiceTests
         };
 
         _repositoryMock
-            .Setup(r => r.ListarConcluidosPorMesAsync(ProfissionalId, 11, 2026, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObterConcluidosPorMesAsync(ProfissionalId, 11, 2026, It.IsAny<CancellationToken>()))
             .ReturnsAsync(agendamentos);
 
         var resultado = await _service.ConsultarFaturamentoMensalAsync(ProfissionalId, 11, 2026);
@@ -46,7 +46,7 @@ public class FaturamentoServiceTests
     public async Task Deve_Retornar_Zero_Quando_Nao_Houver_Concluidos()
     {
         _repositoryMock
-            .Setup(r => r.ListarConcluidosPorMesAsync(ProfissionalId, 11, 2026, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObterConcluidosPorMesAsync(ProfissionalId, 11, 2026, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Agendamento>());
 
         var resultado = await _service.ConsultarFaturamentoMensalAsync(ProfissionalId, 11, 2026);
@@ -66,7 +66,7 @@ public class FaturamentoServiceTests
         };
 
         _repositoryMock
-            .Setup(r => r.ListarConcluidosPorMesAsync(ProfissionalId, 11, 2026, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObterConcluidosPorMesAsync(ProfissionalId, 11, 2026, It.IsAny<CancellationToken>()))
             .ReturnsAsync(agendamentos);
 
         var resultado = await _service.ConsultarFaturamentoMensalAsync(ProfissionalId, 11, 2026);
@@ -107,19 +107,19 @@ public class FaturamentoServiceTests
         const int outraProfissional = 42;
 
         _repositoryMock
-            .Setup(r => r.ListarConcluidosPorMesAsync(outraProfissional, 5, 2026, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObterConcluidosPorMesAsync(outraProfissional, 5, 2026, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Agendamento>());
 
         await _service.ConsultarFaturamentoMensalAsync(outraProfissional, 5, 2026);
 
         _repositoryMock.Verify(
-            r => r.ListarConcluidosPorMesAsync(outraProfissional, 5, 2026, It.IsAny<CancellationToken>()),
+            r => r.ObterConcluidosPorMesAsync(outraProfissional, 5, 2026, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     private void VerificarQueRepositoryNaoFoiChamado() =>
         _repositoryMock.Verify(
-            r => r.ListarConcluidosPorMesAsync(
+            r => r.ObterConcluidosPorMesAsync(
                 It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
             Times.Never);
 
