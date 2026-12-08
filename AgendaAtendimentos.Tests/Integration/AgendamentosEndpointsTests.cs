@@ -289,4 +289,63 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Criar_ComServicoDeOutraProfissional_DeveRetornar400()
+    {
+        var (clientA, _, servicoIdA) =
+            await PrepararProfissionalAsync("Profissional A");
+
+        var (clientB, clienteIdB, _) =
+            await PrepararProfissionalAsync("Profissional B");
+
+        using (clientA)
+        using (clientB)
+        {
+            var response = await AgendarAsync(
+                clientB,
+                clienteIdB,
+                servicoIdA,
+                "2026-11-03T10:00:00");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task AgendaDoDia_ComDataInvalida_DeveRetornar400()
+    {
+        var (client, _, _) = await PrepararProfissionalAsync();
+
+        using (client)
+        {
+            var response = await client.GetAsync(
+                $"{Rota}?data=2026-99-99");
+
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Criar_ComHorarioUtc_DeveRetornar400()
+    {
+        var (client, clienteId, servicoId) =
+            await PrepararProfissionalAsync();
+
+        using (client)
+        {
+            var response = await AgendarAsync(
+                client,
+                clienteId,
+                servicoId,
+                "2026-11-03T10:00:00Z");
+
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                response.StatusCode);
+        }
+    }
+
 }
