@@ -41,6 +41,18 @@ builder.Services.AddScoped<IStatusAgendamentoService, StatusAgendamentoService>(
 builder.Services.AddScoped<IServicoService, ServicoService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 
+//configurar o CORS para permitir requisições de qualquer origem
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirAngular", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
+
 // Tratamento de erros
 builder.Services.AddProblemDetails();
 
@@ -144,8 +156,10 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
 
+
+app.UseHttpsRedirection();
+app.UseCors("PermitirAngular");
 app.UseAuthentication();
 app.UseAuthorization();
 
