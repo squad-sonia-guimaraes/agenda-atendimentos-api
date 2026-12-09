@@ -25,7 +25,7 @@ public class ClienteService : IClienteService
         var cliente = new Cliente
         {
             ProfissionalId = profissionalId,
-            NomeCliente = request.NomeCliente,
+            NomeCliente = NormalizarNome(request.NomeCliente),
             Telefone = request.Telefone
         };
 
@@ -69,7 +69,7 @@ public class ClienteService : IClienteService
 
         if (cliente == null) throw new KeyNotFoundException($"Cliente {clienteId} não encontrado.");
 
-        cliente.NomeCliente = request.NomeCliente;
+        cliente.NomeCliente = NormalizarNome(request.NomeCliente);
         cliente.Telefone = request.Telefone;
 
         _clienteRepository.Atualizar(cliente);
@@ -109,6 +109,15 @@ public class ClienteService : IClienteService
         await _clienteRepository.SalvarAsync();
 
         return true;
+    }
+
+    {
+        var nome = nomeCliente.Trim();
+
+        if (nome.Length < 2)
+            throw new ArgumentException("O nome do cliente deve ter entre 2 e 100 caracteres.", nameof(CriarClienteRequest.NomeCliente));
+
+        return nome;
     }
 
     private static ClienteResponse ConverterParaResponse(Cliente cliente)
