@@ -16,9 +16,31 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuração do banco de dados
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException(
-        "A connection string 'DefaultConnection' não foi configurada.");
+// Seleciona o provedor de banco de dados.
+var databaseProvider = builder.Configuration["DatabaseProvider"]
+    ?? "Sqlite";
+
+var connectionString = builder.Configuration
+    .GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("A connection string 'DefaultConnection' não foi configurada.");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    switch (databaseProvider.ToLowerInvariant())
+    {
+        case "sqlite":
+            options.UseSqlite(connectionString);
+            break;
+
+        case "postgresql":
+            options.UseNpgsql(connectionString);
+            break;
+
+        default:
+            throw new InvalidOperationException(
+                $"Provedor de banco de dados inválido: {databaseProvider}");
+    }
+});
 
 builder.Services.AddDbContext<AppDbContext>(
     options => options.UseSqlite(connectionString));
