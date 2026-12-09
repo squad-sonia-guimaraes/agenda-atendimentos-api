@@ -6,7 +6,6 @@ namespace AgendaAtendimentos.Mappings;
 
 public static class AgendamentoMappings
 {
-    // Nome diferente de ToResponse para nao quberar com o mapping de status
     public static AgendamentoResponse ToAgendamentoResponse(this Agendamento agendamento)
     {
         return new AgendamentoResponse

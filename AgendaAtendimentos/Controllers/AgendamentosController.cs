@@ -28,17 +28,17 @@ public class AgendamentosController : ControllerBase
     /// </summary>
     /// <param name="request">Cliente, serviço e horário de início do atendimento.</param>
     /// <response code="201">Agendamento criado com sucesso.</response>
-    /// <response code="400">Dados inválidos, cliente ou serviço não encontrado, ou horário fora do expediente.</response>
+    /// <response code="400">Dados inválidos, horário com fuso, cliente ou serviço não encontrado, ou horário fora do expediente.</response>
     /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
     /// <response code="409">Já existe um agendamento que se sobrepõe a esse horário.</response>
     [HttpPost]
     [ProducesResponseType(typeof(AgendamentoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public Task<IActionResult> Criar([FromBody] CriarAgendamentoRequest request)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Criar([FromBody] CriarAgendamentoRequest request)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
@@ -48,7 +48,22 @@ public class AgendamentosController : ControllerBase
                 nameof(Buscar),
                 new { id = agendamento.AgendamentoId },
                 agendamento);
-        });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return RespostaNaoAutorizada(ex);
+        }
+        catch (ArgumentException ex)
+        {
+            return RespostaValidacao(ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Horário indisponível.",
+                detail: ex.Message);
+        }
     }
 
     /// <summary>
@@ -61,17 +76,28 @@ public class AgendamentosController : ControllerBase
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(AgendamentoResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<IActionResult> Buscar(int id)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Buscar(int id)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
             var agendamento = await _service.BuscarPorIdAsync(id, profissionalId);
 
             return Ok(agendamento);
-        });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return RespostaNaoAutorizada(ex);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Agendamento não encontrado.",
+                detail: ex.Message);
+        }
     }
 
     /// <summary>
@@ -85,48 +111,42 @@ public class AgendamentosController : ControllerBase
     [ProducesResponseType(typeof(List<AgendamentoResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public Task<IActionResult> AgendaDoDia(
-    [FromQuery, Required(ErrorMessage = "Informe a data no formato AAAA-MM-DD.")] DateOnly? data)
+    public async Task<IActionResult> AgendaDoDia(
+        [FromQuery, Required(ErrorMessage = "Informe a data no formato AAAA-MM-DD.")] DateOnly? data)
     {
-        return Executar(async () =>
+        try
         {
             var profissionalId = User.ObterProfissionalId();
 
             var agenda = await _service.ListarAgendaDoDiaAsync(data!.Value, profissionalId);
 
             return Ok(agenda);
-        });
-    }
-
-    // Converte as exceções do Service nos codigos HTTP
-    private async Task<IActionResult> Executar(Func<Task<IActionResult>> acao)
-    {
-        try
-        {
-            return await acao();
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { Mensagem = ex.Message });
+            return RespostaNaoAutorizada(ex);
         }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { Mensagem = ex.Message });
-        }
-        catch (ArgumentException ex) when (!string.IsNullOrWhiteSpace(ex.ParamName))
-        {
-            // 400 apontando o campo, no mesmo formato da validacao automatica
-            var mensagem = ex.Message.Replace($" (Parameter '{ex.ParamName}')", string.Empty);
-            ModelState.AddModelError(ex.ParamName, mensagem);
-            return ValidationProblem(ModelState);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { Mensagem = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { Mensagem = ex.Message });
-        }
+    }
+
+    private IActionResult RespostaNaoAutorizada(
+        UnauthorizedAccessException ex)
+    {
+        return Problem(
+            statusCode: StatusCodes.Status401Unauthorized,
+            title: "Não autorizado.",
+            detail: ex.Message);
+    }
+
+    private IActionResult RespostaValidacao(ArgumentException ex)
+    {
+        var campo = string.IsNullOrWhiteSpace(ex.ParamName)
+            ? string.Empty
+            : ex.ParamName;
+
+        var mensagem = ex.Message.Split(Environment.NewLine)[0];
+
+        ModelState.AddModelError(campo, mensagem);
+
+        return ValidationProblem(ModelState);
     }
 }
