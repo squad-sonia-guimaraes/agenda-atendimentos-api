@@ -37,7 +37,13 @@ public class AgendamentoService : IAgendamentoService
                 nameof(CriarAgendamentoRequest.HorarioInicio));
         }
 
-        // Cliente e serviço precisam existir e pertencer a profissional (regra de negócio 10)
+        if (request.HorarioInicio.Value.Kind != DateTimeKind.Unspecified)
+        {
+            throw new ArgumentException(
+                "Informe o horário sem fuso horário, no formato 2026-11-03T10:00:00.",
+                nameof(CriarAgendamentoRequest.HorarioInicio));
+        }
+
         var cliente = await _clienteRepository.BuscarPorIdAsync(
             request.ClienteId, profissionalId);
 
@@ -58,16 +64,11 @@ public class AgendamentoService : IAgendamentoService
                 nameof(CriarAgendamentoRequest.ServicoId));
         }
 
-        // Horário de fim calculado na criação (regra 3).
-        // O fuso é ignorado: o horário é tratado como o horário local da profissional (regra 9)
-        var horarioInicio = DateTime.SpecifyKind(
-            request.HorarioInicio.Value, DateTimeKind.Unspecified);
+        var horarioInicio = request.HorarioInicio.Value;
         var horarioFim = CalcularHorarioFim(horarioInicio, servico.DuracaoMinutos);
 
-        // O atendimento inteiro precisa caber no expediente do dia (regra 6)
         await ValidarExpedienteAsync(horarioInicio, horarioFim, profissionalId);
 
-        // Não pode sobrepor outro agendamento; Cancelado não conta (regras 1 e 2)
         var possuiConflito = await _agendamentoRepository.VerificarConflitoAsync(
             horarioInicio, horarioFim, profissionalId);
 
@@ -77,7 +78,6 @@ public class AgendamentoService : IAgendamentoService
                 "Já existe um agendamento nesse horário.");
         }
 
-        // Preço copiado do serviço (regra 4); todo agendamento nasce Agendado
         var agendamento = new Agendamento
         {
             ProfissionalId = profissionalId,
@@ -116,7 +116,6 @@ public class AgendamentoService : IAgendamentoService
         DateOnly data,
         int profissionalId)
     {
-        // O repositório já filtra pela profissional e ordena por horário de início
         var agendamentos = await _agendamentoRepository.ListarPorDataAsync(
             data.ToDateTime(TimeOnly.MinValue), profissionalId);
 
@@ -147,7 +146,6 @@ public class AgendamentoService : IAgendamentoService
                 nameof(CriarAgendamentoRequest.HorarioInicio));
         }
 
-        // Monta o início e o fim do expediente na mesma data do atendimento
         var inicioExpediente = horarioInicio.Date + expedienteDoDia.HoraInicio.ToTimeSpan();
         var fimExpediente = horarioInicio.Date + expedienteDoDia.HoraFim.ToTimeSpan();
 

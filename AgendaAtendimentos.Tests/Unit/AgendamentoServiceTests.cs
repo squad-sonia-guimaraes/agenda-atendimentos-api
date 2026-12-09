@@ -247,4 +247,16 @@ public class AgendamentoServiceTests
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.BuscarPorIdAsync(10, ProfissionalId));
     }
+
+    [Fact]
+    public async Task CriarAsync_ComHorarioComFuso_DeveLancarArgumentException()
+    {
+        var request = CriarRequest(DateTime.SpecifyKind(Segunda.AddHours(10), DateTimeKind.Utc));
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.CriarAsync(request, ProfissionalId));
+
+        Assert.Equal(nameof(CriarAgendamentoRequest.HorarioInicio), ex.ParamName);
+        _agendamentoRepoMock.Verify(r => r.CadastrarAsync(It.IsAny<Agendamento>()), Times.Never);
+    }
 }
