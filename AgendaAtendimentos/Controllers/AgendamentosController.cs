@@ -34,7 +34,7 @@ public class AgendamentosController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(AgendamentoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Criar([FromBody] CriarAgendamentoRequest request)
     {
@@ -75,7 +75,7 @@ public class AgendamentosController : ControllerBase
     /// <response code="404">Agendamento não encontrado para a profissional autenticada.</response>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(AgendamentoResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Buscar(int id)
     {
@@ -110,7 +110,7 @@ public class AgendamentosController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(List<AgendamentoResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> AgendaDoDia(
         [FromQuery, Required(ErrorMessage = "Informe a data no formato AAAA-MM-DD.")] DateOnly? data)
     {
@@ -125,6 +125,35 @@ public class AgendamentosController : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             return RespostaNaoAutorizada(ex);
+
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Agendamento não encontrado.",
+                detail: ex.Message);
+        }
+        catch (ArgumentException ex) when (!string.IsNullOrWhiteSpace(ex.ParamName))
+        {
+            // 400 apontando o campo, no mesmo formato da validacao automatica
+            var mensagem = ex.Message.Replace($" (Parameter '{ex.ParamName}')", string.Empty);
+            ModelState.AddModelError(ex.ParamName, mensagem);
+            return ValidationProblem(ModelState);
+        }
+        catch (ArgumentException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Dados inválidos.",
+                detail: ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Horário indisponível.",
+                detail: ex.Message);
         }
     }
 

@@ -97,6 +97,21 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Data Source=agend
 
 ````
 
+
+O navegador só deixa o front chamar a API se o endereço do front estiver na lista `Cors:OrigensPermitidas`.
+
+- **Desenvolvimento:** o `appsettings.Development.json` já libera `http://localhost:5173` (Vite), `http://localhost:3000` (React/Next) e `http://localhost:4200` (Angular). Para descobrir o endereço do seu front, rode o front e veja a linha `Local: http://localhost:XXXX` no terminal.
+- **Produção:** informe o endereço do front publicado por variável de ambiente (sem `/` no final):
+
+```bash
+Cors__OrigensPermitidas__0=https://endereco-do-front.com
+```
+
+- **HTTP x HTTPS:** o front chama `http://localhost:5216`. Em `Development` a API não redireciona para HTTPS, então os perfis `http` e `https` funcionam. Em produção o redirecionamento continua ligado; por isso o front publicado deve chamar a API direto pelo endereço `https://`.
+- **`localhost` x `127.0.0.1`:** o navegador trata os dois como endereços diferentes. Abra o front pelo mesmo endereço que está na lista (ex.: `http://localhost:4200`).
+
+```
+
 ## 💖 Agradecimentos
 
 Um agradecimento muito especial a todas as pessoas que fizeram parte dessa jornada e tornaram este projeto possível! 🌸✨

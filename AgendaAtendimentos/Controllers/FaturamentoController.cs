@@ -31,8 +31,8 @@ public class FaturamentoController : ControllerBase
     [HttpGet("mensal")]
     [ProducesResponseType(typeof(FaturamentoMensalResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ConsultarMensal(
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<FaturamentoMensalResponse>> ConsultarMensal(
         [FromQuery] int mes,
         [FromQuery] int ano,
         CancellationToken cancellationToken)
@@ -48,32 +48,22 @@ public class FaturamentoController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return RespostaNaoAutorizada(ex);
+            return Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Não autorizado.",
+                detail: ex.Message);
         }
         catch (ArgumentException ex)
         {
-            return RespostaValidacao(ex);
+            var campo = string.IsNullOrWhiteSpace(ex.ParamName)
+                ? string.Empty
+                : ex.ParamName;
+
+            var mensagem = ex.Message.Split(Environment.NewLine)[0];
+
+            ModelState.AddModelError(campo, mensagem);
+
+            return ValidationProblem(ModelState);
         }
-    }
-
-    private IActionResult RespostaNaoAutorizada(UnauthorizedAccessException ex)
-    {
-        return Problem(
-            statusCode: StatusCodes.Status401Unauthorized,
-            title: "Não autorizado.",
-            detail: ex.Message);
-    }
-
-    private IActionResult RespostaValidacao(ArgumentException ex)
-    {
-        var campo = string.IsNullOrWhiteSpace(ex.ParamName)
-            ? string.Empty
-            : ex.ParamName;
-
-        var mensagem = ex.Message.Split(Environment.NewLine)[0];
-
-        ModelState.AddModelError(campo, mensagem);
-
-        return ValidationProblem(ModelState);
     }
 }
