@@ -24,6 +24,9 @@ namespace AgendaAtendimentos.Services
             var horaInicio = TimeOnly.ParseExact(request.HoraInicio, "HH:mm");
             var horaFim = TimeOnly.ParseExact(request.HoraFim, "HH:mm");
 
+            if (request.DiaSemana < DayOfWeek.Sunday || request.DiaSemana > DayOfWeek.Saturday)
+                throw new ArgumentException("O dia da semana deve ser um valor entre 0 (Domingo) e 6 (Sábado).");
+
             await ValidarExpediente(profissionalIdLogado, request.DiaSemana, horaInicio, horaFim);
 
             var expediente = new Expediente
