@@ -152,7 +152,7 @@ public class AgendamentosController : ControllerBase
         {
             return Problem(
                 statusCode: StatusCodes.Status409Conflict,
-                title: "Conflito de horário.",
+                title: "Horário indisponível.",
                 detail: ex.Message);
         }
     }

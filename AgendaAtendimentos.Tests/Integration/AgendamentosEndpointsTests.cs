@@ -130,7 +130,7 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
 
         var problema = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.NotNull(problema);
-        Assert.Equal("Conflito de horário.", problema!.Title);
+        Assert.Equal("Horário indisponível.", problema!.Title);
         Assert.Equal("Já existe um agendamento nesse horário.", problema.Detail);
     }
 
