@@ -50,8 +50,8 @@ public class AgendamentoRepository : IAgendamentoRepository
     }
 
     public async Task<Agendamento?> BuscarDetalhesPorIdAsync(
-    int agendamentoId,
-    int profissionalId)
+        int agendamentoId,
+        int profissionalId)
     {
         return await _db.Agendamentos
             .AsNoTracking()
@@ -93,6 +93,26 @@ public class AgendamentoRepository : IAgendamentoRepository
             .AnyAsync(a =>
                 a.ServicoId == servicoId &&
                 a.ProfissionalId == profissionalId);
+    }
+
+    public async Task<IReadOnlyList<Agendamento>> ObterConcluidosPorMesAsync(
+        int profissionalId,
+        int mes,
+        int ano,
+        CancellationToken cancellationToken = default)
+    {
+        var inicioDoMes = new DateTime(ano, mes, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        var inicioDoProximoMes = inicioDoMes.AddMonths(1);
+
+        return await _db.Agendamentos
+            .AsNoTracking()
+            .Where(a =>
+                a.ProfissionalId == profissionalId &&
+                a.StatusAgendamento == StatusAgendamento.Concluido &&
+                a.HorarioInicio >= inicioDoMes &&
+                a.HorarioInicio < inicioDoProximoMes)
+            .OrderBy(a => a.HorarioInicio)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task SalvarAlteracoesAsync()
