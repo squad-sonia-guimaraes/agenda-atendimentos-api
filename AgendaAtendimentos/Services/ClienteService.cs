@@ -111,6 +111,7 @@ public class ClienteService : IClienteService
         return true;
     }
 
+    private static string NormalizarNome(string nomeCliente)
     {
         var nome = nomeCliente.Trim();
 
