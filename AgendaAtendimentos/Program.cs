@@ -16,7 +16,6 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuração do banco de dados
-// Seleciona o provedor de banco de dados.
 var databaseProvider = builder.Configuration["DatabaseProvider"]
     ?? "Sqlite";
 
@@ -24,26 +23,27 @@ var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("A connection string 'DefaultConnection' não foi configurada.");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+switch (databaseProvider.Trim().ToLowerInvariant())
 {
-    switch (databaseProvider.ToLowerInvariant())
-    {
-        case "sqlite":
-            options.UseSqlite(connectionString);
-            break;
+    case "sqlite":
+        builder.Services.AddDbContext<AppDbContext>(
+            options => options.UseSqlite(connectionString));
+        break;
 
-        case "postgresql":
-            options.UseNpgsql(connectionString);
-            break;
+    case "postgresql":
+        builder.Services.AddDbContext<AppDbContextPostgreSql>(
+            options => options.UseNpgsql(connectionString));
 
-        default:
-            throw new InvalidOperationException(
-                $"Provedor de banco de dados inválido: {databaseProvider}");
-    }
-});
+        builder.Services.AddScoped<AppDbContext>(
+            provider => provider
+                .GetRequiredService<AppDbContextPostgreSql>());
+        break;
 
-builder.Services.AddDbContext<AppDbContext>(
-    options => options.UseSqlite(connectionString));
+    default:
+        throw new InvalidOperationException(
+            $"Provedor de banco de dados inválido: {databaseProvider}");
+}
+
 
 // Registro dos Repositories
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
@@ -167,11 +167,14 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Redirecionamento HTTPS
 app.UseHttpsRedirection();
 
+// Autenticação e autorização
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Mapeamento dos Controllers
 app.MapControllers();
 
 app.Run();
