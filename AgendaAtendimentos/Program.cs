@@ -74,7 +74,8 @@ builder.Services
             ValidAudience = jwt.Audience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.Key)),
             ClockSkew = TimeSpan.FromMinutes(1),
             NameClaimType = "name"
         };
@@ -129,16 +130,20 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 // Configuração do Swagger
-app.UseSwagger();
-
-app.UseSwaggerUI(options =>
+if (app.Environment.IsDevelopment())
 {
-    options.SwaggerEndpoint(
-        "/swagger/v1/swagger.json",
-        "AgendaAtendimentos v1");
+    app.UseSwagger();
 
-    options.RoutePrefix = string.Empty;
-});
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint(
+            "/swagger/v1/swagger.json",
+            "AgendaAtendimentos v1");
+
+        options.RoutePrefix = string.Empty;
+        options.EnablePersistAuthorization();
+    });
+}
 
 app.UseHttpsRedirection();
 

@@ -18,8 +18,6 @@ public class ClienteRepository : IClienteRepository
     {
         return _db.Clientes
             .Where(c => c.ProfissionalId == profissionalId)
-            .OrderBy(c => c.NomeCliente)
-            .ThenBy(c => c.ClienteId)
             .ToListAsync();
     }
 
