@@ -22,7 +22,12 @@ public class FaturamentoController : ControllerBase
     /// <summary>
     /// Consulta o faturamento mensal da profissional autenticada.
     /// </summary>
-
+    /// <param name="mes">Mês de referência, de 1 a 12.</param>
+    /// <param name="ano">Ano de referência.</param>
+    /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+    /// <response code="200">Faturamento do mês retornado com sucesso.</response>
+    /// <response code="400">Mês ou ano inválido.</response>
+    /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
     [HttpGet("mensal")]
     [ProducesResponseType(typeof(FaturamentoMensalResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -35,8 +40,6 @@ public class FaturamentoController : ControllerBase
         try
         {
             var profissionalId = User.ObterProfissionalId();
-            if (profissionalId == 0)
-                return Unauthorized();
 
             var resultado = await _faturamentoService
                 .ConsultarFaturamentoMensalAsync(profissionalId, mes, ano, cancellationToken);
@@ -67,7 +70,9 @@ public class FaturamentoController : ControllerBase
             ? string.Empty
             : ex.ParamName;
 
-        ModelState.AddModelError(campo, ex.Message);
+        var mensagem = ex.Message.Split(Environment.NewLine)[0];
+
+        ModelState.AddModelError(campo, mensagem);
 
         return ValidationProblem(ModelState);
     }

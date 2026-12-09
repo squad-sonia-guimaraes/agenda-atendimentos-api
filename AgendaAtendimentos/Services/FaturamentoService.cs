@@ -24,8 +24,6 @@ public class FaturamentoService(IAgendamentoRepository agendamentoRepository) : 
             .Where(a => a.StatusAgendamento == StatusAgendamento.Concluido)
             .ToList();
 
-        var valorTotal = concluidos.Sum(a => a.ValorAtendimento);
-
         return new FaturamentoMensalResponse
         {
             Mes = mes,
@@ -38,11 +36,11 @@ public class FaturamentoService(IAgendamentoRepository agendamentoRepository) : 
     private static void Validar(int mes, int ano)
     {
         if (mes is < 1 or > 12)
-            throw new ArgumentException("O mês deve estar entre 1 e 12.");
+            throw new ArgumentException("O mês deve estar entre 1 e 12.", nameof(mes));
 
         var anoMaximo = DateTime.UtcNow.Year + 1;
 
         if (ano < AnoMinimo || ano > anoMaximo)
-            throw new ArgumentException($"O ano deve estar entre {AnoMinimo} e {anoMaximo}.");
+            throw new ArgumentException($"O ano deve estar entre {AnoMinimo} e {anoMaximo}.", nameof(ano));
     }
 }
