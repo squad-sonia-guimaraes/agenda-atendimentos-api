@@ -1,6 +1,9 @@
+using AgendaAtendimentos.DTOs;
 using AgendaAtendimentos.Enums;
+using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Repositories.Interfaces;
 using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Tests.Infrastructure;
 using Moq;
 
 namespace AgendaAtendimentos.Tests.Unit;
@@ -15,7 +18,68 @@ public class StatusAgendamentoServiceTests
         _repositoryMock = new Mock<IAgendamentoRepository>();
 
         _service = new StatusAgendamentoService(
-            _repositoryMock.Object);
+            _repositoryMock.Object,
+            new TimeProviderFixo(TimeProviderFixo.AgoraPadrao));
+    }
+
+    private void ConfigurarAgendamento(DateTime horarioInicio)
+    {
+        _repositoryMock
+            .Setup(r => r.BuscarPorIdAsync(1, 1))
+            .ReturnsAsync(new Agendamento
+            {
+                AgendamentoId = 1,
+                ProfissionalId = 1,
+                HorarioInicio = horarioInicio,
+                HorarioFim = horarioInicio.AddMinutes(45),
+                StatusAgendamento = StatusAgendamento.Agendado
+            });
+    }
+
+    [Theory]
+    [InlineData(StatusAgendamento.Concluido)]
+    [InlineData(StatusAgendamento.Faltou)]
+    public async Task AtualizarStatusAsync_ConcluidoOuFaltouAntesDoHorario_DeveLancarExcecao(
+        StatusAgendamento novoStatus)
+    {
+        ConfigurarAgendamento(TimeProviderFixo.AgoraPadrao.AddHours(1));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.AtualizarStatusAsync(
+                1,
+                new AtualizarStatusAgendamentoRequest { StatusAgendamento = novoStatus },
+                1));
+
+        _repositoryMock.Verify(r => r.SalvarAlteracoesAsync(), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(StatusAgendamento.Concluido)]
+    [InlineData(StatusAgendamento.Faltou)]
+    public async Task AtualizarStatusAsync_ConcluidoOuFaltouDepoisDoInicio_DevePermitir(
+        StatusAgendamento novoStatus)
+    {
+        ConfigurarAgendamento(TimeProviderFixo.AgoraPadrao);
+
+        var resposta = await _service.AtualizarStatusAsync(
+            1,
+            new AtualizarStatusAgendamentoRequest { StatusAgendamento = novoStatus },
+            1);
+
+        Assert.Equal(novoStatus, resposta.StatusAgendamento);
+    }
+
+    [Fact]
+    public async Task AtualizarStatusAsync_CancelarAgendamentoFuturo_DevePermitir()
+    {
+        ConfigurarAgendamento(TimeProviderFixo.AgoraPadrao.AddDays(7));
+
+        var resposta = await _service.AtualizarStatusAsync(
+            1,
+            new AtualizarStatusAgendamentoRequest { StatusAgendamento = StatusAgendamento.Cancelado },
+            1);
+
+        Assert.Equal(StatusAgendamento.Cancelado, resposta.StatusAgendamento);
     }
 
     [Theory]

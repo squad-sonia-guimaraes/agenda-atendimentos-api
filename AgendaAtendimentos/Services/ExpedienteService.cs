@@ -1,4 +1,5 @@
-﻿using AgendaAtendimentos.DTOs.Expediente;
+﻿using System.Globalization;
+using AgendaAtendimentos.DTOs.Expediente;
 using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Repositories.Interfaces;
 using AgendaAtendimentos.Services.Interfaces;
@@ -9,30 +10,40 @@ namespace AgendaAtendimentos.Services
     {
         private readonly IExpedienteRepository _expedienteRepository;
         private readonly IUsuariaLogadaService _usuarioLogadoService;
+        private readonly IAgendamentoRepository _agendamentoRepository;
+        private readonly TimeProvider _timeProvider;
 
         public ExpedienteService(
             IExpedienteRepository expedienteRepository,
-            IUsuariaLogadaService usuarioLogadoService)
+            IUsuariaLogadaService usuarioLogadoService,
+            IAgendamentoRepository agendamentoRepository,
+            TimeProvider timeProvider)
         {
             _expedienteRepository = expedienteRepository;
             _usuarioLogadoService = usuarioLogadoService;
+            _agendamentoRepository = agendamentoRepository;
+            _timeProvider = timeProvider;
         }
 
         public async Task<ResponseExpediente> CriarExpediente(RequestCriarExpediente request)
         {
             var profissionalIdLogado = _usuarioLogadoService.ObterProfissionalId();
-            var horaInicio = TimeOnly.ParseExact(request.HoraInicio, "HH:mm");
-            var horaFim = TimeOnly.ParseExact(request.HoraFim, "HH:mm");
 
-            if (request.DiaSemana < DayOfWeek.Sunday || request.DiaSemana > DayOfWeek.Saturday)
-                throw new ArgumentException("O dia da semana deve ser um valor entre 0 (Domingo) e 6 (Sábado).");
+            if (request.DiaSemana is not { } diaSemana)
+                throw new ArgumentException(
+                    "O dia da semana é obrigatório.",
+                    nameof(RequestCriarExpediente.DiaSemana));
 
-            await ValidarExpediente(profissionalIdLogado, request.DiaSemana, horaInicio, horaFim);
+            ValidarDiaSemana(diaSemana);
+
+            var horaInicio = ConverterHorario(request.HoraInicio, nameof(request.HoraInicio));
+            var horaFim = ConverterHorario(request.HoraFim, nameof(request.HoraFim));
+            await ValidarExpediente(profissionalIdLogado, diaSemana, horaInicio, horaFim);
 
             var expediente = new Expediente
             {
                 ProfissionalId = profissionalIdLogado,
-                DiaSemana = request.DiaSemana,
+                DiaSemana = diaSemana,
                 HoraInicio = horaInicio,
                 HoraFim = horaFim
             };
@@ -60,11 +71,19 @@ namespace AgendaAtendimentos.Services
             if (existente is null)
                 return null;
 
-            var horaInicio = TimeOnly.ParseExact(request.HoraInicio, "HH:mm");
-            var horaFim = TimeOnly.ParseExact(request.HoraFim, "HH:mm");
+            var horaInicio = ConverterHorario(request.HoraInicio, nameof(request.HoraInicio));
+            var horaFim = ConverterHorario(request.HoraFim, nameof(request.HoraFim));
+            ValidarIntervalo(horaInicio, horaFim);
 
-            if (horaInicio >= horaFim)
-                throw new ArgumentException("A hora de início deve ser anterior à hora de fim.");
+            var foraDoNovoHorario = await ExistemAgendamentosFuturosAfetados(
+                profissionalIdLogado,
+                existente.DiaSemana,
+                horaInicio,
+                horaFim);
+
+            if (foraDoNovoHorario)
+                throw new InvalidOperationException(
+                    "Existem agendamentos futuros neste dia fora do novo horário. Remarque ou cancele esses agendamentos antes.");
 
             existente.HoraInicio = horaInicio;
             existente.HoraFim = horaFim;
@@ -82,8 +101,38 @@ namespace AgendaAtendimentos.Services
             if (expediente is null)
                 return false;
 
+            var possuiAgendamentos = await ExistemAgendamentosFuturosAfetados(
+                profissionalIdLogado,
+                expediente.DiaSemana);
+
+            if (possuiAgendamentos)
+                throw new InvalidOperationException(
+                    "Existem agendamentos futuros neste dia da semana. Remarque ou cancele esses agendamentos antes de remover o expediente.");
+
             await _expedienteRepository.RemoverExpediente(expediente);
             return true;
+        }
+
+        // Sem novo horário (remoção): qualquer agendamento futuro no dia é afetado
+        private async Task<bool> ExistemAgendamentosFuturosAfetados(
+            int profissionalId,
+            DayOfWeek diaSemana,
+            TimeOnly? novaHoraInicio = null,
+            TimeOnly? novaHoraFim = null)
+        {
+            var agora = _timeProvider.GetLocalNow().DateTime;
+
+            var pendentes = await _agendamentoRepository.ListarPendentesAPartirDeAsync(
+                agora,
+                profissionalId);
+
+            return pendentes
+                .Where(a => a.HorarioInicio.DayOfWeek == diaSemana)
+                .Any(a =>
+                    novaHoraInicio is null ||
+                    novaHoraFim is null ||
+                    TimeOnly.FromDateTime(a.HorarioInicio) < novaHoraInicio ||
+                    TimeOnly.FromDateTime(a.HorarioFim) > novaHoraFim);
         }
 
         private static ResponseExpediente MapearParaResponse(Expediente expediente) => new()
@@ -112,19 +161,51 @@ namespace AgendaAtendimentos.Services
             int profissionalId,
             DayOfWeek diaSemana,
             TimeOnly horaInicio,
-            TimeOnly horaFim,
-            int? ignorarExpedienteId = null)
+            TimeOnly horaFim)
         {
-            if (horaInicio >= horaFim)
-                throw new ArgumentException("A hora de início deve ser anterior à hora de fim.");
+            ValidarIntervalo(horaInicio, horaFim);
 
             var jaExisteNoDia = await _expedienteRepository.ExisteExpedienteNoDia(
                 profissionalId,
-                diaSemana,
-                ignorarExpedienteId);
+                diaSemana);
 
             if (jaExisteNoDia)
-                throw new ArgumentException("Já existe um expediente cadastrado para este dia da semana.");
+                throw new ArgumentException(
+                    "Já existe um expediente cadastrado para este dia da semana.",
+                    nameof(RequestCriarExpediente.DiaSemana));
+        }
+
+        private static void ValidarDiaSemana(DayOfWeek diaSemana)
+        {
+            if (diaSemana < DayOfWeek.Sunday || diaSemana > DayOfWeek.Saturday)
+                throw new ArgumentException(
+                    "O dia da semana deve ser um valor entre 0 (Domingo) e 6 (Sábado).",
+                    nameof(RequestCriarExpediente.DiaSemana));
+        }
+
+        private static void ValidarIntervalo(TimeOnly horaInicio, TimeOnly horaFim)
+        {
+            if (horaInicio >= horaFim)
+                throw new ArgumentException(
+                    "A hora de início deve ser anterior à hora de fim.",
+                    nameof(RequestCriarExpediente.HoraInicio));
+        }
+
+        private static TimeOnly ConverterHorario(string horario, string nomeCampo)
+        {
+            if (!TimeOnly.TryParseExact(
+                    horario,
+                    "HH:mm",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var resultado))
+            {
+                throw new ArgumentException(
+                    "O horário deve estar no formato HH:mm.",
+                    nomeCampo);
+            }
+
+            return resultado;
         }
     }
 }

@@ -18,6 +18,9 @@ public class Cliente
     [Required(ErrorMessage = "Telefone é um campo obrigatório.")]
     public string Telefone { get; set; } = string.Empty;
 
+    // false = cliente excluída, mas mantém o histórico de agendamentos
+    public bool Ativo { get; set; } = true;
+
     // relacionamento clientes com Agendamento
     public List<Agendamento> Agendamentos { get; set; } = new();
 }

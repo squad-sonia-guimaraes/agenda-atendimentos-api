@@ -23,15 +23,20 @@ public class ServicoService : IServicoService
         CriarServicoRequest request,
         int profissionalId)
     {
+        var nomeServico = NormalizarNome(request.NomeServico);
+
         ValidarServico(
-            request.NomeServico,
+            nomeServico,
             request.DuracaoMinutos,
             request.Preco);
+
+        await ValidarDuplicidadeAsync(
+            nomeServico, request.DuracaoMinutos, request.Preco, profissionalId);
 
         var servico = new Servico
         {
             ProfissionalId = profissionalId,
-            NomeServico = request.NomeServico.Trim(),
+            NomeServico = nomeServico,
             DuracaoMinutos = request.DuracaoMinutos,
             Preco = request.Preco
         };
@@ -64,14 +69,19 @@ public class ServicoService : IServicoService
         AtualizarServicoRequest request,
         int profissionalId)
     {
+        var nomeServico = NormalizarNome(request.NomeServico);
+
         ValidarServico(
-            request.NomeServico,
+            nomeServico,
             request.DuracaoMinutos,
             request.Preco);
 
         var servico = await BuscarServicoAsync(servicoId, profissionalId);
 
-        servico.NomeServico = request.NomeServico.Trim();
+        await ValidarDuplicidadeAsync(
+            nomeServico, request.DuracaoMinutos, request.Preco, profissionalId, servicoId);
+
+        servico.NomeServico = nomeServico;
         servico.DuracaoMinutos = request.DuracaoMinutos;
         servico.Preco = request.Preco;
 
@@ -85,19 +95,45 @@ public class ServicoService : IServicoService
     {
         var servico = await BuscarServicoAsync(servicoId, profissionalId);
 
-        var possuiAgendamentos =
-            await _agendamentoRepository.ServicoPossuiAgendamentosAsync(
+        // Só bloqueia se houver agendamento pendente (status Agendado).
+        var possuiAgendamentosPendentes =
+            await _agendamentoRepository.ServicoPossuiAgendamentosPendentesAsync(
                 servicoId,
                 profissionalId);
 
-        if (possuiAgendamentos)
+        if (possuiAgendamentosPendentes)
         {
             throw new InvalidOperationException(
-                "Não é permitido excluir um serviço com agendamentos vinculados.");
+                "Não é permitido excluir um serviço com agendamentos pendentes. " +
+                "Conclua ou cancele esses agendamentos antes.");
         }
 
-        _repository.Excluir(servico);
+        // preserva o histórico de agendamentos e o faturamento
+        servico.Ativo = false;
+
+        _repository.Atualizar(servico);
         await _repository.SalvarAsync();
+    }
+
+    private async Task ValidarDuplicidadeAsync(
+        string nomeServico,
+        int duracaoMinutos,
+        decimal preco,
+        int profissionalId,
+        int? ignorarServicoId = null)
+    {
+        var duplicado = await _repository.ExisteServicoDuplicadoAsync(
+            nomeServico,
+            duracaoMinutos,
+            preco,
+            profissionalId,
+            ignorarServicoId);
+
+        if (duplicado)
+        {
+            throw new InvalidOperationException(
+                "Já existe um serviço cadastrado com este nome, duração e preço.");
+        }
     }
 
 
@@ -113,14 +149,26 @@ public class ServicoService : IServicoService
         return servico;
     }
 
+    private static string NormalizarNome(string nomeServico)
+    {
+        if (string.IsNullOrWhiteSpace(nomeServico))
+        {
+            throw new ArgumentException(
+                "O nome do serviço é obrigatório.",
+                nameof(CriarServicoRequest.NomeServico));
+        }
+
+        return string.Join(
+            " ",
+            nomeServico.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
     private static void ValidarServico(
         string nomeServico,
         int duracaoMinutos,
         decimal preco)
     {
-        if (string.IsNullOrWhiteSpace(nomeServico) ||
-            nomeServico.Trim().Length < 2 ||
-            nomeServico.Trim().Length > 100)
+        if (nomeServico.Length is < 2 or > 100)
         {
             throw new ArgumentException(
                 "O nome do serviço deve ter entre 2 e 100 caracteres",

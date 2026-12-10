@@ -109,7 +109,7 @@ public class AgendamentoRegrasTests
     }
 
     [Fact]
-    public async Task ServicoPossuiAgendamentosAsync_DeveIsolarPorServicoEProfissional()
+    public async Task ServicoPossuiAgendamentosPendentesAsync_DeveIsolarPorServicoEProfissional()
     {
         await using var db = CriarDbContextEmMemoria();
         var repo = new AgendamentoRepository(db);
@@ -127,9 +127,38 @@ public class AgendamentoRegrasTests
         });
         await db.SaveChangesAsync();
 
-        Assert.True(await repo.ServicoPossuiAgendamentosAsync(servicoId: 10, profissionalId: 1));
-        Assert.False(await repo.ServicoPossuiAgendamentosAsync(servicoId: 10, profissionalId: 2));
-        Assert.False(await repo.ServicoPossuiAgendamentosAsync(servicoId: 99, profissionalId: 1));
+        Assert.True(await repo.ServicoPossuiAgendamentosPendentesAsync(servicoId: 10, profissionalId: 1));
+        Assert.False(await repo.ServicoPossuiAgendamentosPendentesAsync(servicoId: 10, profissionalId: 2));
+        Assert.False(await repo.ServicoPossuiAgendamentosPendentesAsync(servicoId: 99, profissionalId: 1));
+    }
+
+    [Theory]
+    [InlineData(StatusAgendamento.Agendado, true)]
+    [InlineData(StatusAgendamento.Concluido, false)]
+    [InlineData(StatusAgendamento.Cancelado, false)]
+    [InlineData(StatusAgendamento.Faltou, false)]
+    public async Task PossuiAgendamentosPendentesAsync_SoDeveConsiderarStatusAgendado(
+        StatusAgendamento status,
+        bool esperado)
+    {
+        await using var db = CriarDbContextEmMemoria();
+        var repo = new AgendamentoRepository(db);
+
+        var dataBase = new DateTime(2026, 12, 10);
+        db.Agendamentos.Add(new Agendamento
+        {
+            ProfissionalId = 1,
+            ClienteId = 5,
+            ServicoId = 10,
+            HorarioInicio = dataBase.AddHours(9),
+            HorarioFim = dataBase.AddHours(10),
+            ValorAtendimento = 80m,
+            StatusAgendamento = status
+        });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(esperado, await repo.ClientePossuiAgendamentosPendentesAsync(clienteId: 5, profissionalId: 1));
+        Assert.Equal(esperado, await repo.ServicoPossuiAgendamentosPendentesAsync(servicoId: 10, profissionalId: 1));
     }
 
     [Theory]

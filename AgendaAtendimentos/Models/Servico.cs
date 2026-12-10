@@ -26,6 +26,9 @@ public class Servico
         ErrorMessage = "O preço não pode ser negativo")]
     public decimal Preco { get; set; }
 
+    // false = serviço excluído, mas mantém o histórico de agendamentos
+    public bool Ativo { get; set; } = true;
+
     // Agendamentos vinculados ao cliente
     public List<Agendamento> Agendamentos { get; set; } = new();
 }

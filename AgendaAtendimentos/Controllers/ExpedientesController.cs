@@ -47,11 +47,6 @@ public class ExpedientesController : ControllerBase
         {
             return RespostaValidacao(ex);
         }
-        catch (FormatException)
-        {
-            ModelState.AddModelError(string.Empty, "O horário deve estar no formato HH:mm.");
-            return ValidationProblem(ModelState);
-        }
     }
 
     /// <summary>
@@ -84,11 +79,13 @@ public class ExpedientesController : ControllerBase
     /// <response code="400">Dados inválidos, apontando o(s) campo(s) com erro.</response>
     /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
     /// <response code="404">Expediente não encontrado para a profissional autenticada.</response>
+    /// <response code="409">Existem agendamentos futuros fora do novo horário.</response>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ResponseExpediente), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Atualizar(int id, [FromBody] RequestAtualizarExpediente request)
     {
         try
@@ -112,7 +109,11 @@ public class ExpedientesController : ControllerBase
         {
             return RespostaValidacao(ex);
         }
-    } 
+        catch (InvalidOperationException ex)
+        {
+            return RespostaAgendamentosAfetados(ex);
+        }
+    }
 
     /// <summary>
     /// Deleta um expediente da profissional autenticada.
@@ -121,10 +122,12 @@ public class ExpedientesController : ControllerBase
     /// <response code="204">Expediente excluído com sucesso.</response>
     /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
     /// <response code="404">Expediente não encontrado para a profissional autenticada.</response>
+    /// <response code="409">Existem agendamentos futuros neste dia da semana.</response>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remover(int id)
     {
         try
@@ -144,6 +147,18 @@ public class ExpedientesController : ControllerBase
         {
             return RespostaNaoAutorizada(ex);
         }
+        catch (InvalidOperationException ex)
+        {
+            return RespostaAgendamentosAfetados(ex);
+        }
+    }
+
+    private IActionResult RespostaAgendamentosAfetados(InvalidOperationException ex)
+    {
+        return Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Expediente possui agendamentos futuros.",
+            detail: ex.Message);
     }
 
     private IActionResult RespostaNaoAutorizada(UnauthorizedAccessException ex)

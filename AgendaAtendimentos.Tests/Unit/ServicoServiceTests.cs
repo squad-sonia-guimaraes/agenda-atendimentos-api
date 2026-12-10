@@ -24,7 +24,7 @@ public class ServicoServiceTests
     {
         var request = new CriarServicoRequest
         {
-            NomeServico = "  Limpeza de Pele  ",
+            NomeServico = "  Limpeza  \t de   Pele  ",
             DuracaoMinutos = 60,
             Preco = 150.00m
         };
@@ -186,7 +186,7 @@ public class ServicoServiceTests
     }
 
     [Fact]
-    public async Task ExcluirAsync_QuandoServicoPossuiAgendamentos_DeveLancarInvalidOperationExceptionENaoExcluir()
+    public async Task ExcluirAsync_QuandoServicoPossuiAgendamentosPendentes_DeveLancarInvalidOperationExceptionENaoExcluir()
     {
         var servico = new Servico
         {
@@ -202,19 +202,19 @@ public class ServicoServiceTests
             .ReturnsAsync(servico);
 
         _agendamentoRepoMock
-            .Setup(a => a.ServicoPossuiAgendamentosAsync(5, 3))
+            .Setup(a => a.ServicoPossuiAgendamentosPendentesAsync(5, 3))
             .ReturnsAsync(true);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _service.ExcluirAsync(servicoId: 5, profissionalId: 3));
 
         Assert.Contains("agendamentos", ex.Message, StringComparison.OrdinalIgnoreCase);
-        _servicoRepoMock.Verify(r => r.Excluir(It.IsAny<Servico>()), Times.Never);
+        Assert.True(servico.Ativo);
         _servicoRepoMock.Verify(r => r.SalvarAsync(), Times.Never);
     }
 
     [Fact]
-    public async Task ExcluirAsync_QuandoNaoPossuiAgendamentos_DeveExcluirESalvar()
+    public async Task ExcluirAsync_QuandoNaoPossuiAgendamentosPendentes_DeveInativarESalvar()
     {
         var servico = new Servico
         {
@@ -230,13 +230,14 @@ public class ServicoServiceTests
             .ReturnsAsync(servico);
 
         _agendamentoRepoMock
-            .Setup(a => a.ServicoPossuiAgendamentosAsync(5, 3))
+            .Setup(a => a.ServicoPossuiAgendamentosPendentesAsync(5, 3))
             .ReturnsAsync(false);
 
         await _service.ExcluirAsync(servicoId: 5, profissionalId: 3);
 
-        _agendamentoRepoMock.Verify(a => a.ServicoPossuiAgendamentosAsync(5, 3), Times.Once);
-        _servicoRepoMock.Verify(r => r.Excluir(servico), Times.Once);
+        _agendamentoRepoMock.Verify(a => a.ServicoPossuiAgendamentosPendentesAsync(5, 3), Times.Once);
+        Assert.False(servico.Ativo);
+        _servicoRepoMock.Verify(r => r.Atualizar(servico), Times.Once);
         _servicoRepoMock.Verify(r => r.SalvarAsync(), Times.Once);
     }
 
@@ -251,7 +252,26 @@ public class ServicoServiceTests
             _service.ExcluirAsync(servicoId: 5, profissionalId: 99));
 
         _agendamentoRepoMock.Verify(
-            a => a.ServicoPossuiAgendamentosAsync(It.IsAny<int>(), It.IsAny<int>()),
+            a => a.ServicoPossuiAgendamentosPendentesAsync(It.IsAny<int>(), It.IsAny<int>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task CadastrarAsync_QuandoServicoDuplicado_DeveLancarInvalidOperationExceptionENaoSalvar()
+    {
+        _servicoRepoMock
+            .Setup(r => r.ExisteServicoDuplicadoAsync("Manicure", 30, 50m, 7, null))
+            .ReturnsAsync(true);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.CadastrarAsync(new CriarServicoRequest
+            {
+                NomeServico = "  Manicure ",
+                DuracaoMinutos = 30,
+                Preco = 50m
+            }, profissionalId: 7));
+
+        _servicoRepoMock.Verify(r => r.CadastrarAsync(It.IsAny<Servico>()), Times.Never);
+        _servicoRepoMock.Verify(r => r.SalvarAsync(), Times.Never);
     }
 }

@@ -3,6 +3,7 @@ using AgendaAtendimentos.Enums;
 using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Repositories.Interfaces;
 using AgendaAtendimentos.Services;
+using AgendaAtendimentos.Tests.Infrastructure;
 using Moq;
 
 namespace AgendaAtendimentos.Tests.Unit;
@@ -71,7 +72,8 @@ public class AgendamentoServiceTests
             _agendamentoRepoMock.Object,
             _clienteRepoMock.Object,
             _servicoRepoMock.Object,
-            _expedienteRepoMock.Object);
+            _expedienteRepoMock.Object,
+            new TimeProviderFixo(TimeProviderFixo.AgoraPadrao));
     }
 
     private CriarAgendamentoRequest CriarRequest(DateTime horarioInicio) => new()
@@ -255,6 +257,31 @@ public class AgendamentoServiceTests
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _service.CriarAsync(request, ProfissionalId));
+
+        Assert.Equal(nameof(CriarAgendamentoRequest.HorarioInicio), ex.ParamName);
+        _agendamentoRepoMock.Verify(r => r.CadastrarAsync(It.IsAny<Agendamento>()), Times.Never);
+    }
+
+    // ---------- Data no passado ----------
+
+    [Theory]
+    [InlineData(-7, 10, 0)] // segunda-feira da semana anterior
+    [InlineData(0, 9, 30)]  // mesmo dia, horário que já passou
+    public async Task CriarAsync_ComHorarioNoPassado_DeveLancarArgumentException(
+        int dias, int hora, int minuto)
+    {
+        // "Agora" e segunda-feira 02/11/2026 as 10:00
+        var service = new AgendamentoService(
+            _agendamentoRepoMock.Object,
+            _clienteRepoMock.Object,
+            _servicoRepoMock.Object,
+            _expedienteRepoMock.Object,
+            new TimeProviderFixo(Segunda.AddHours(10)));
+
+        var inicio = Segunda.AddDays(dias).AddHours(hora).AddMinutes(minuto);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.CriarAsync(CriarRequest(inicio), ProfissionalId));
 
         Assert.Equal(nameof(CriarAgendamentoRequest.HorarioInicio), ex.ParamName);
         _agendamentoRepoMock.Verify(r => r.CadastrarAsync(It.IsAny<Agendamento>()), Times.Never);

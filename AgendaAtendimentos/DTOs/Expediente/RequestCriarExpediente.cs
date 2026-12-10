@@ -6,7 +6,8 @@ namespace AgendaAtendimentos.DTOs.Expediente
     public class RequestCriarExpediente
     {
         // 0 = Domingo, 1 = Segunda, 2 = Terça, 3 = Quarta, 4 = Quinta, 5 = Sexta, 6 = Sábado
-        public DayOfWeek DiaSemana { get; set; }
+        [Required(ErrorMessage = "O dia da semana é obrigatório.")]
+        public DayOfWeek? DiaSemana { get; set; }
 
         [DefaultValue("08:00")]
         [Required(ErrorMessage = "A hora de início é obrigatória.")]

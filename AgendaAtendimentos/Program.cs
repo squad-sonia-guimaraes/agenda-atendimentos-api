@@ -33,6 +33,15 @@ builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
 // Registro dos Services
 builder.Services.AddHttpContextAccessor();
 
+// Relógio no fuso da agenda (não no fuso do servidor)
+builder.Services.AddSingleton<TimeProvider>(_ =>
+{
+    var fuso = builder.Configuration[TimeProviderFusoAgenda.ChaveConfiguracao]
+        ?? TimeProviderFusoAgenda.FusoPadrao;
+
+    return new TimeProviderFusoAgenda(TimeZoneInfo.FindSystemTimeZoneById(fuso));
+});
+
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IExpedienteService, ExpedienteService>();
