@@ -110,7 +110,7 @@ Cors__OrigensPermitidas__0=https://endereco-do-front.com
 - **HTTP x HTTPS:** o front chama `http://localhost:5216`. Em `Development` a API não redireciona para HTTPS, então os perfis `http` e `https` funcionam. Em produção o redirecionamento continua ligado; por isso o front publicado deve chamar a API direto pelo endereço `https://`.
 - **`localhost` x `127.0.0.1`:** o navegador trata os dois como endereços diferentes. Abra o front pelo mesmo endereço que está na lista (ex.: `http://localhost:4200`).
 
-```
+  ```
 
 ## 💖 Agradecimentos
 
