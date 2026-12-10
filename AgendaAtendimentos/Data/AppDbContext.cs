@@ -62,6 +62,11 @@ public class AppDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(20);
 
+            // Exclusão lógica para preservar o histórico.
+            builder.Property(c => c.Ativo)
+                .IsRequired()
+                .HasDefaultValue(true);
+
             builder.HasIndex(c => c.ProfissionalId)
                 .HasDatabaseName("IX_Clientes_ProfissionalId");
 
@@ -87,6 +92,11 @@ public class AppDbContext : DbContext
 
             builder.Property(s => s.Preco)
                 .IsRequired();
+
+            // Exclusão lógica para preservar o histórico.
+            builder.Property(s => s.Ativo)
+                .IsRequired()
+                .HasDefaultValue(true);
 
             builder.HasIndex(s => s.ProfissionalId)
                 .HasDatabaseName("IX_Servicos_ProfissionalId");
@@ -129,32 +139,29 @@ public class AppDbContext : DbContext
                 .IsRequired();
 
             // Com profissional
-            // Em #45: obter ProfissionalId do JWT utilizando User.ObterProfissionalId()
             builder.HasOne(a => a.Profissional)
                 .WithMany()
                 .HasForeignKey(a => a.ProfissionalId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Com cliente
-            // Validar no Service que o ClienteId pertence a profissional
             builder.HasOne(a => a.Cliente)
                 .WithMany(c => c.Agendamentos)
                 .HasForeignKey(a => a.ClienteId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Com serviço
-            // Validar que o ServicoId pertence a profissional
             builder.HasOne(a => a.Servico)
                 .WithMany(s => s.Agendamentos)
                 .HasForeignKey(a => a.ServicoId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // para consultas da agenda diária
             builder.HasIndex(a => new
             {
                 a.ProfissionalId,
                 a.HorarioInicio
-            }).HasDatabaseName("IX_Agendamentos_ProfissionalId_HorarioInicio");
+            })
+            .HasDatabaseName("IX_Agendamentos_ProfissionalId_HorarioInicio");
         });
     }
 }
