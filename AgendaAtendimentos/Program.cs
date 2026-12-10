@@ -16,12 +16,34 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuração do banco de dados
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException(
-        "A connection string 'DefaultConnection' não foi configurada.");
+var databaseProvider = builder.Configuration["DatabaseProvider"]
+    ?? "Sqlite";
 
-builder.Services.AddDbContext<AppDbContext>(
-    options => options.UseSqlite(connectionString));
+var connectionString = builder.Configuration
+    .GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("A connection string 'DefaultConnection' não foi configurada.");
+
+switch (databaseProvider.Trim().ToLowerInvariant())
+{
+    case "sqlite":
+        builder.Services.AddDbContext<AppDbContext>(
+            options => options.UseSqlite(connectionString));
+        break;
+
+    case "postgresql":
+        builder.Services.AddDbContext<AppDbContextPostgreSql>(
+            options => options.UseNpgsql(connectionString));
+
+        builder.Services.AddScoped<AppDbContext>(
+            provider => provider
+                .GetRequiredService<AppDbContextPostgreSql>());
+        break;
+
+    default:
+        throw new InvalidOperationException(
+            $"Provedor de banco de dados inválido: {databaseProvider}");
+}
+
 
 // Registro dos Repositories
 builder.Services.AddScoped<IProfissionalRepository, ProfissionalRepository>();
@@ -174,9 +196,14 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Redirecionamento HTTPS
+app.UseHttpsRedirection();
+
+// Autenticação e autorização
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Mapeamento dos Controllers
 app.MapControllers();
 
 app.Run();
