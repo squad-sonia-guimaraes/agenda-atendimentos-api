@@ -8,9 +8,17 @@ public class AppDbContextPostgreSqlFactory
 {
     public AppDbContextPostgreSql CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable(
+            "ConnectionStrings__DefaultConnection");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "A connection string PostgreSQL não foi configurada.");
+        }
+
         var options = new DbContextOptionsBuilder<AppDbContextPostgreSql>()
-            .UseNpgsql(
-                "Host=localhost;Port=5432;Database=agenda_migrations;Username=postgres;Password=placeholder")
+            .UseNpgsql(connectionString)
             .Options;
 
         return new AppDbContextPostgreSql(options);
