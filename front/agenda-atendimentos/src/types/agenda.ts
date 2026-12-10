@@ -75,3 +75,9 @@ export interface RequestAtualizarExpediente {
   horaInicio: string;
   horaFim: string;
 }
+export interface FaturamentoMensalResponse {
+  mes: number;
+  ano: number;
+  valorTotal: number;
+  quantidadeAtendimentosConcluidos: number;
+}

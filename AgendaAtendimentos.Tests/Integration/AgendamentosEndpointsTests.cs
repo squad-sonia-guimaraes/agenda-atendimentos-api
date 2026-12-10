@@ -7,6 +7,7 @@ using AgendaAtendimentos.DTOs.Servico;
 using AgendaAtendimentos.Enums;
 using AgendaAtendimentos.Models;
 using AgendaAtendimentos.Tests.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 
 namespace AgendaAtendimentos.Tests.Integration;
 
@@ -126,6 +127,11 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
         var response = await AgendarAsync(client, clienteId, servicoId, "2026-11-03T10:30:00");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        var problema = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problema);
+        Assert.Equal("Horário indisponível.", problema!.Title);
+        Assert.Equal("Já existe um agendamento nesse horário.", problema.Detail);
     }
 
     [Fact]
@@ -187,6 +193,26 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
             nome.Equals("HorarioInicio", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("2026-11-03T10:00:00Z")]
+    [InlineData("2026-11-03T10:00:00-03:00")]
+    [InlineData("2026-11-03T10:00:00.000Z")]
+    public async Task Criar_ComFusoHorario_DeveRetornar400ApontandoHorarioInicio(string horario)
+    {
+        var (client, clienteId, servicoId) = await PrepararProfissionalAsync();
+
+        var response = await AgendarAsync(client, clienteId, servicoId, horario);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var camposComErro = json.RootElement.GetProperty("errors")
+            .EnumerateObject()
+            .Select(campo => campo.Name);
+        Assert.Contains(camposComErro, nome =>
+            nome.Equals("HorarioInicio", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public async Task Criar_EmDiaSemExpediente_DeveRetornar400()
     {
@@ -237,6 +263,10 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
 
         var getOutro = await clientB.GetAsync($"{Rota}/{agendamentoA.AgendamentoId}");
         Assert.Equal(HttpStatusCode.NotFound, getOutro.StatusCode);
+
+        var problema = await getOutro.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problema);
+        Assert.Equal("Agendamento não encontrado.", problema!.Detail);
     }
 
     [Fact]
@@ -289,4 +319,43 @@ public class AgendamentosEndpointsTests : IClassFixture<CustomWebApplicationFact
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Criar_ComServicoDeOutraProfissional_DeveRetornar400()
+    {
+        var (clientA, _, servicoIdA) =
+            await PrepararProfissionalAsync("Profissional A");
+
+        var (clientB, clienteIdB, _) =
+            await PrepararProfissionalAsync("Profissional B");
+
+        using (clientA)
+        using (clientB)
+        {
+            var response = await AgendarAsync(
+                clientB,
+                clienteIdB,
+                servicoIdA,
+                "2026-11-03T10:00:00");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task AgendaDoDia_ComDataInvalida_DeveRetornar400()
+    {
+        var (client, _, _) = await PrepararProfissionalAsync();
+
+        using (client)
+        {
+            var response = await client.GetAsync(
+                $"{Rota}?data=2026-99-99");
+
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                response.StatusCode);
+        }
+    }
+
 }

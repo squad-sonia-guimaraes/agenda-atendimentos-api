@@ -28,7 +28,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Key"] = "ChaveSecretaSuperSeguraParaTestesAutomatizados123456!",
                 ["Jwt:Issuer"] = "AgendaAtendimentos.Tests",
                 ["Jwt:Audience"] = "AgendaAtendimentos.Tests.Clientes",
-                ["Jwt:ExpiracaoMinutos"] = "60"
+                ["Jwt:ExpiracaoMinutos"] = "60",
+                ["Cors:OrigensPermitidas:0"] = "http://localhost:5173"
             });
         });
 

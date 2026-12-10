@@ -12,6 +12,7 @@ import {
   CriarAgendamentoRequest,
   CriarClienteRequest,
   CriarServicoRequest,
+  FaturamentoMensalResponse,
   RequestAtualizarExpediente,
   RequestCriarExpediente,
   ResponseExpediente,
@@ -37,11 +38,12 @@ export class DashboardPage implements OnInit {
   carregando = signal(false);
   mensagem = signal<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
 
-  // Listas
+  // Listas & Resumos
   agendamentos = signal<AgendamentoResponse[]>([]);
   clientes = signal<ClienteResponse[]>([]);
   servicos = signal<ServicoResponse[]>([]);
   expedientes = signal<ResponseExpediente[]>([]);
+  faturamentoMensal = signal<FaturamentoMensalResponse | null>(null);
 
   // Filtro Agenda (YYYY-MM-DD)
   dataFiltro = signal(this.hojeFormatado());
@@ -108,6 +110,27 @@ export class DashboardPage implements OnInit {
     this.buscarClientes();
     this.buscarServicos();
     this.buscarExpedientes();
+    this.buscarFaturamento();
+  }
+
+  // ================= FATURAMENTO =================
+  buscarFaturamento(): void {
+    const [anoStr, mesStr] = this.dataFiltro().split('-');
+    const ano = Number(anoStr);
+    const mes = Number(mesStr);
+
+    if (!ano || !mes) {
+      return;
+    }
+
+    this.http
+      .get<FaturamentoMensalResponse>(`${this.apiUrl}/faturamento/mensal`, {
+        params: { mes, ano },
+      })
+      .subscribe({
+        next: (res) => this.faturamentoMensal.set(res),
+        error: (err: HttpErrorResponse) => this.tratarErro(err),
+      });
   }
 
   // ================= AGENDA =================
@@ -127,8 +150,15 @@ export class DashboardPage implements OnInit {
   }
 
   alterarDataFiltro(novaData: string): void {
+    const [anoAnterior, mesAnterior] = this.dataFiltro().split('-');
+    const [anoNovo, mesNovo] = novaData.split('-');
+
     this.dataFiltro.set(novaData);
     this.buscarAgenda();
+
+    if (anoAnterior !== anoNovo || mesAnterior !== mesNovo) {
+      this.buscarFaturamento();
+    }
   }
 
   criarAgendamento(): void {
@@ -148,6 +178,7 @@ export class DashboardPage implements OnInit {
       next: () => {
         this.mensagem.set({ tipo: 'sucesso', texto: 'Atendimento agendado com sucesso! ✨' });
         this.buscarAgenda();
+        this.buscarFaturamento();
       },
       error: (err: HttpErrorResponse) => this.tratarErro(err),
     });
@@ -164,6 +195,7 @@ export class DashboardPage implements OnInit {
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Status atualizado! ♡' });
           this.buscarAgenda();
+          this.buscarFaturamento();
         },
         error: (err: HttpErrorResponse) => this.tratarErro(err),
       });
@@ -348,9 +380,10 @@ export class DashboardPage implements OnInit {
     }
   }
 
-private normalizarHora(hora: string): string {
-  return hora.slice(0, 5);
-}
+  private normalizarHora(hora: string): string {
+    return hora.slice(0, 5);
+  }
+
   editarExpediente(exp: ResponseExpediente): void {
     this.expedienteEditandoId.set(exp.id);
     this.diaSemana = exp.diaSemana;

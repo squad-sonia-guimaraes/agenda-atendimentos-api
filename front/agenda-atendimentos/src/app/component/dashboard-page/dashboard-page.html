@@ -65,6 +65,19 @@
         <span class="mini-label">Clientes cadastradas</span>
         <strong class="mini-valor">{{ clientes().length }}</strong>
       </div>
+      <div class="mini-card">
+        <div>
+          <span class="mini-label">
+            Faturamento ({{ dataFiltro().slice(5, 7) }}/{{ dataFiltro().slice(0, 4) }})
+          </span>
+          <small class="mini-sub">
+            {{ faturamentoMensal()?.quantidadeAtendimentosConcluidos ?? 0 }} concluído(s)
+          </small>
+        </div>
+        <strong class="mini-valor">
+          R$ {{ (faturamentoMensal()?.valorTotal ?? 0) | number:'1.2-2' }}
+        </strong>
+      </div>
     </section>
 
     <section class="grid-duas-colunas">

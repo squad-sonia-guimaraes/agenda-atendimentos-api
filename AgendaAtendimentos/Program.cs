@@ -40,18 +40,22 @@ builder.Services.AddScoped<IUsuariaLogadaService, UsuariaLogadaService>();
 builder.Services.AddScoped<IStatusAgendamentoService, StatusAgendamentoService>();
 builder.Services.AddScoped<IServicoService, ServicoService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
+builder.Services.AddScoped<IFaturamentoService, FaturamentoService>();
 
-//configurar o CORS para permitir requisições de qualquer origem
+// Configuração do CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PermitirAngular", policy =>
     {
-        policy.WithOrigins("http://localhost:4200")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        var origensPermitidas = builder.Configuration
+            .GetSection("Cors:OrigensPermitidas")
+            .Get<string[]>() ?? [];
+
+        policy.WithOrigins(origensPermitidas)
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
-
 
 // Tratamento de erros
 builder.Services.AddProblemDetails();
@@ -141,25 +145,26 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 // Configuração do Swagger
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
+    options.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "AgendaAtendimentos v1");
 
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint(
-            "/swagger/v1/swagger.json",
-            "AgendaAtendimentos v1");
+    options.RoutePrefix = string.Empty;
+});
 
-        options.RoutePrefix = string.Empty;
-        options.EnablePersistAuthorization();
-    });
+// CORS antes do redirecionamento: o navegador não aceita redirect na pré-verificação (OPTIONS)
+app.UseCors("PermitirAngular");
+
+// Em Development o front chama http://localhost:5216
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
 }
 
-
-
-app.UseHttpsRedirection();
-app.UseCors("PermitirAngular");
 app.UseAuthentication();
 app.UseAuthorization();
 
