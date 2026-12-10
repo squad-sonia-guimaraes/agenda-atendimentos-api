@@ -14,7 +14,8 @@ namespace AgendaAtendimentos.Tests.Infrastructure;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databaseName = $"AgendaAtendimentosTestDb_{Guid.NewGuid()}";
+    private readonly string _databaseName =
+        $"AgendaAtendimentosTestDb_{Guid.NewGuid()}";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,15 +23,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureAppConfiguration((_, configBuilder) =>
         {
-            configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:DefaultConnection"] = "Data Source=:memory:",
-                ["Jwt:Key"] = "ChaveSecretaSuperSeguraParaTestesAutomatizados123456!",
-                ["Jwt:Issuer"] = "AgendaAtendimentos.Tests",
-                ["Jwt:Audience"] = "AgendaAtendimentos.Tests.Clientes",
-                ["Jwt:ExpiracaoMinutos"] = "60",
-                ["Cors:OrigensPermitidas:0"] = "http://localhost:5173"
-            });
+            configBuilder.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["DatabaseProvider"] = "Sqlite",
+                    ["ConnectionStrings:DefaultConnection"] = "Data Source=:memory:",
+                    ["Jwt:Key"] = "ChaveSecretaSuperSeguraParaTestesAutomatizados123456!",
+                    ["Jwt:Issuer"] = "AgendaAtendimentos.Tests",
+                    ["Jwt:Audience"] = "AgendaAtendimentos.Tests.Clientes",
+                    ["Jwt:ExpiracaoMinutos"] = "60",
+                    ["Cors:OrigensPermitidas:0"] = "http://localhost:5173"
+                });
         });
 
         builder.ConfigureServices(services =>
@@ -41,6 +44,12 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<AppDbContext>(options =>
                 options.UseInMemoryDatabase(_databaseName));
+
+            // Usa uma data fixa para testar regras temporais.
+            services.RemoveAll<TimeProvider>();
+
+            services.AddSingleton<TimeProvider>(
+                new TimeProviderFixo(TimeProviderFixo.AgoraPadrao));
         });
     }
 
@@ -50,19 +59,24 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         string? email = null,
         string senha = "SenhaForte@123")
     {
-        var emailFinal = email ?? $"prof_{Guid.NewGuid():N}@teste.com";
+        var emailFinal =
+            email ?? $"prof_{Guid.NewGuid():N}@teste.com";
 
-        var response = await client.PostAsJsonAsync("/api/auth/cadastro", new
-        {
-            Nome = nome,
-            Email = emailFinal,
-            Senha = senha
-        });
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/cadastro",
+            new
+            {
+                Nome = nome,
+                Email = emailFinal,
+                Senha = senha
+            });
 
         response.EnsureSuccessStatusCode();
 
-        var auth = await response.Content.ReadFromJsonAsync<AuthResponseDTO>()
-            ?? throw new InvalidOperationException("Não foi possível desserializar AuthResponseDTO.");
+        var auth = await response.Content
+            .ReadFromJsonAsync<AuthResponseDTO>()
+            ?? throw new InvalidOperationException(
+                "Não foi possível desserializar AuthResponseDTO.");
 
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", auth.Token);
@@ -70,11 +84,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         return auth;
     }
 
-    public async Task ExecutarComDbAsync(Func<AppDbContext, Task> acao)
+    public async Task ExecutarComDbAsync(
+        Func<AppDbContext, Task> acao)
     {
         using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var db = scope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
         await db.Database.EnsureCreatedAsync();
+
         await acao(db);
     }
 }

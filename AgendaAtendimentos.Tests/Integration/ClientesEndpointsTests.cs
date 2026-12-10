@@ -46,7 +46,7 @@ public class ClientesEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.NotNull(cliente);
         Assert.True(cliente!.ClienteId > 0);
         Assert.Equal("Juliana Costa", cliente.NomeCliente);
-        Assert.Equal("(11) 98888-7777", cliente.Telefone);
+        Assert.Equal("11988887777", cliente.Telefone);
 
         var getProprio = await clientA.GetAsync($"/api/clientes/{cliente.ClienteId}");
         Assert.Equal(HttpStatusCode.OK, getProprio.StatusCode);
