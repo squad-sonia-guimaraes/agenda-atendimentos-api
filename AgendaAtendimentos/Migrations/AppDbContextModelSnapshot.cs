@@ -15,7 +15,7 @@ namespace AgendaAtendimentos.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
             modelBuilder.Entity("AgendaAtendimentos.Models.Agendamento", b =>
                 {
@@ -63,7 +63,9 @@ namespace AgendaAtendimentos.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("Ativo")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("NomeCliente")
                         .IsRequired()
@@ -148,7 +150,9 @@ namespace AgendaAtendimentos.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("Ativo")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("DuracaoMinutos")
                         .HasColumnType("INTEGER");
