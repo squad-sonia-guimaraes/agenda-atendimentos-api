@@ -74,4 +74,72 @@ public class ClientesEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(errors.TryGetProperty("NomeCliente", out _));
         Assert.True(errors.TryGetProperty("Telefone", out _));
     }
+
+    [Fact]
+    public async Task Clientes_CadastrarEAtualizar_DeveRemoverEspacosDoNome()
+    {
+        using var client = _factory.CreateClient();
+        await _factory.CadastrarEAutenticarAsync(client);
+
+        var createResponse = await client.PostAsJsonAsync("/api/clientes", new
+        {
+            NomeCliente = "  Juliana Costa  ",
+            Telefone = "11988887777"
+        });
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var cliente = await createResponse.Content.ReadFromJsonAsync<ClienteResponse>();
+        Assert.Equal("Juliana Costa", cliente!.NomeCliente);
+
+        var updateResponse = await client.PutAsJsonAsync($"/api/clientes/{cliente.ClienteId}", new
+        {
+            NomeCliente = "  Juliana Souza ",
+            Telefone = "11988887777"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        var atualizado = await updateResponse.Content.ReadFromJsonAsync<ClienteResponse>();
+        Assert.Equal("Juliana Souza", atualizado!.NomeCliente);
+    }
+
+    [Fact]
+    public async Task Clientes_CadastrarComNomeCurtoAposRemoverEspacos_DeveRetornar400()
+    {
+        using var client = _factory.CreateClient();
+        await _factory.CadastrarEAutenticarAsync(client);
+
+        var response = await client.PostAsJsonAsync("/api/clientes", new
+        {
+            NomeCliente = "  A  ",
+            Telefone = "11988887777"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(json.GetProperty("errors").TryGetProperty("NomeCliente", out _));
+    }
+
+    [Fact]
+    public async Task Clientes_Listar_DeveRetornarEmOrdemAlfabetica()
+    {
+        using var client = _factory.CreateClient();
+        await _factory.CadastrarEAutenticarAsync(client);
+
+        foreach (var nome in new[] { "Carla Dias", "Ana Lima", "Bruna Reis" })
+        {
+            var response = await client.PostAsJsonAsync("/api/clientes", new
+            {
+                NomeCliente = nome,
+                Telefone = "11988887777"
+            });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        var lista = await client.GetFromJsonAsync<List<ClienteResponse>>("/api/clientes");
+
+        Assert.Equal(
+            new[] { "Ana Lima", "Bruna Reis", "Carla Dias" },
+            lista!.Select(c => c.NomeCliente));
+    }
 }
