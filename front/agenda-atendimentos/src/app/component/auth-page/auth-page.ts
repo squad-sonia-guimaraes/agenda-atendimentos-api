@@ -18,7 +18,7 @@ import {
 export class AuthPage {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://localhost:5216';
+  private readonly apiUrl = 'https://agenda-atendimentos-api.onrender.com';
   private readonly loginUrl = `${this.apiUrl}/api/auth/login`;
   private readonly registerUrl = `${this.apiUrl}/api/auth/cadastro`;
 

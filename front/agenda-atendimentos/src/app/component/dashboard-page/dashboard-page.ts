@@ -29,7 +29,7 @@ type AbaDashboard = 'agenda' | 'clientes' | 'servicos' | 'expedientes';
 })
 export class DashboardPage implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:5216/api';
+  private readonly apiUrl = 'https://agenda-atendimentos-api.onrender.com';
 
   sessao = input.required<AuthResponse>();
   sair = output<void>();
@@ -124,7 +124,7 @@ export class DashboardPage implements OnInit {
     }
 
     this.http
-      .get<FaturamentoMensalResponse>(`${this.apiUrl}/faturamento/mensal`, {
+      .get<FaturamentoMensalResponse>(`${this.apiUrl}/api/faturamento/mensal`, {
         params: { mes, ano },
       })
       .subscribe({
@@ -137,7 +137,7 @@ export class DashboardPage implements OnInit {
   buscarAgenda(): void {
     this.carregando.set(true);
     this.http
-      .get<AgendamentoResponse[]>(`${this.apiUrl}/agendamentos`, {
+      .get<AgendamentoResponse[]>(`${this.apiUrl}/api/agendamentos`, {
         params: { data: this.dataFiltro() },
       })
       .subscribe({
@@ -174,7 +174,7 @@ export class DashboardPage implements OnInit {
     };
 
     this.carregando.set(true);
-    this.http.post<AgendamentoResponse>(`${this.apiUrl}/agendamentos`, payload).subscribe({
+    this.http.post<AgendamentoResponse>(`${this.apiUrl}/api/agendamentos`, payload).subscribe({
       next: () => {
         this.mensagem.set({ tipo: 'sucesso', texto: 'Atendimento agendado com sucesso! ✨' });
         this.buscarAgenda();
@@ -190,7 +190,7 @@ export class DashboardPage implements OnInit {
     };
 
     this.http
-      .put(`${this.apiUrl}/agendamentos/${agendamentoId}/status`, payload)
+      .put(`${this.apiUrl}/api/agendamentos/${agendamentoId}/status`, payload)
       .subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Status atualizado! ♡' });
@@ -203,7 +203,7 @@ export class DashboardPage implements OnInit {
 
   // ================= CLIENTES =================
   buscarClientes(): void {
-    this.http.get<ClienteResponse[]>(`${this.apiUrl}/clientes`).subscribe({
+    this.http.get<ClienteResponse[]>(`${this.apiUrl}/api/clientes`).subscribe({
       next: (lista) => {
         this.clientes.set(lista);
         if (!this.novoAgendamentoClienteId && lista.length > 0) {
@@ -221,7 +221,7 @@ export class DashboardPage implements OnInit {
         nomeCliente: this.nomeCliente,
         telefone: this.telefoneCliente,
       };
-      this.http.put(`${this.apiUrl}/clientes/${id}`, payload).subscribe({
+      this.http.put(`${this.apiUrl}/api/clientes/${id}`, payload).subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Cliente atualizado! ✨' });
           this.cancelarEdicaoCliente();
@@ -234,7 +234,7 @@ export class DashboardPage implements OnInit {
         nomeCliente: this.nomeCliente,
         telefone: this.telefoneCliente,
       };
-      this.http.post(`${this.apiUrl}/clientes`, payload).subscribe({
+      this.http.post(`${this.apiUrl}/api/clientes`, payload).subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Cliente cadastrado! ♡' });
           this.cancelarEdicaoCliente();
@@ -258,7 +258,7 @@ export class DashboardPage implements OnInit {
   }
 
   excluirCliente(id: number): void {
-    this.http.delete(`${this.apiUrl}/clientes/${id}`).subscribe({
+    this.http.delete(`${this.apiUrl}/api/clientes/${id}`).subscribe({
       next: () => {
         this.mensagem.set({ tipo: 'sucesso', texto: 'Cliente removido.' });
         this.buscarClientes();
@@ -269,7 +269,7 @@ export class DashboardPage implements OnInit {
 
   // ================= SERVIÇOS =================
   buscarServicos(): void {
-    this.http.get<ServicoResponse[]>(`${this.apiUrl}/servicos`).subscribe({
+    this.http.get<ServicoResponse[]>(`${this.apiUrl}/api/servicos`).subscribe({
       next: (lista) => {
         this.servicos.set(lista);
         if (!this.novoAgendamentoServicoId && lista.length > 0) {
@@ -288,7 +288,7 @@ export class DashboardPage implements OnInit {
         duracaoMinutos: Number(this.duracaoMinutos),
         preco: Number(this.precoServico),
       };
-      this.http.put(`${this.apiUrl}/servicos/${id}`, payload).subscribe({
+      this.http.put(`${this.apiUrl}/api/servicos/${id}`, payload).subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Serviço atualizado! ✨' });
           this.cancelarEdicaoServico();
@@ -302,7 +302,7 @@ export class DashboardPage implements OnInit {
         duracaoMinutos: Number(this.duracaoMinutos),
         preco: Number(this.precoServico),
       };
-      this.http.post(`${this.apiUrl}/servicos`, payload).subscribe({
+      this.http.post(`${this.apiUrl}/api/servicos`, payload).subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Serviço cadastrado! ♡' });
           this.cancelarEdicaoServico();
@@ -328,7 +328,7 @@ export class DashboardPage implements OnInit {
   }
 
   excluirServico(id: number): void {
-    this.http.delete(`${this.apiUrl}/servicos/${id}`).subscribe({
+    this.http.delete(`${this.apiUrl}/api/servicos/${id}`).subscribe({
       next: () => {
         this.mensagem.set({ tipo: 'sucesso', texto: 'Serviço removido.' });
         this.buscarServicos();
@@ -339,7 +339,7 @@ export class DashboardPage implements OnInit {
 
   // ================= EXPEDIENTES =================
   buscarExpedientes(): void {
-    this.http.get<ResponseExpediente[]>(`${this.apiUrl}/expedientes`).subscribe({
+    this.http.get<ResponseExpediente[]>(`${this.apiUrl}/api/expedientes`).subscribe({
       next: (lista) => this.expedientes.set(lista),
       error: (err: HttpErrorResponse) => this.tratarErro(err),
     });
@@ -355,7 +355,7 @@ export class DashboardPage implements OnInit {
         horaInicio: inicioFormatado,
         horaFim: fimFormatado,
       };
-      this.http.put(`${this.apiUrl}/expedientes/${id}`, payload).subscribe({
+      this.http.put(`${this.apiUrl}/api/expedientes/${id}`, payload).subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Expediente atualizado! ✨' });
           this.cancelarEdicaoExpediente();
@@ -369,7 +369,7 @@ export class DashboardPage implements OnInit {
         horaInicio: inicioFormatado,
         horaFim: fimFormatado,
       };
-      this.http.post(`${this.apiUrl}/expedientes`, payload).subscribe({
+      this.http.post(`${this.apiUrl}/api/expedientes/`, payload).subscribe({
         next: () => {
           this.mensagem.set({ tipo: 'sucesso', texto: 'Expediente cadastrado! ♡' });
           this.cancelarEdicaoExpediente();
@@ -399,7 +399,7 @@ export class DashboardPage implements OnInit {
   }
 
   excluirExpediente(id: number): void {
-    this.http.delete(`${this.apiUrl}/expedientes/${id}`).subscribe({
+    this.http.delete(`${this.apiUrl}/api/expedientes/${id}`).subscribe({
       next: () => {
         this.mensagem.set({ tipo: 'sucesso', texto: 'Expediente removido.' });
         this.buscarExpedientes();
