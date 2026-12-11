@@ -43,10 +43,20 @@ export class AuthPage {
   }
 
   onSubmit(): void {
+    const cadastro = this.modo() === 'cadastro';
+    if (!this.email.trim() || !this.senha.trim() || (cadastro && !this.nome.trim())) {
+      this.erro.set(
+        cadastro
+          ? 'Preencha seu nome, e-mail e senha para criar a conta.'
+          : 'Preencha seu e-mail e sua senha para entrar.',
+      );
+      return;
+    }
+
     this.erro.set(null);
     this.carregando.set(true);
 
-    if (this.modo() === 'login') {
+    if (!cadastro) {
       const payload: LoginRequest = {
         email: this.email,
         senha: this.senha,
@@ -83,9 +93,7 @@ export class AuthPage {
     this.carregando.set(false);
 
     if (err.status === 0) {
-      this.erro.set(
-        'Não foi possível conectar à API. Verifique se o back-end está rodando, a URL e o CORS.'
-      );
+      this.erro.set('Não conseguimos conectar agora. Tente novamente em alguns instantes.');
       return;
     }
 
