@@ -1,0 +1,47 @@
+name: CI - Front Angular
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Front - testes e build Angular
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: front/agenda-atendimentos
+
+    steps:
+      - name: Obter codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.21.0"
+          cache: npm
+          cache-dependency-path: front/agenda-atendimentos/package-lock.json
+
+      - name: Usar a mesma versao do npm do projeto
+        run: npm install --global npm@11.21.3
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Executar testes Angular
+        run: npm test -- --watch=false
+
+      - name: Compilar Angular
+        run: npm run build -- --configuration production
