@@ -1,0 +1,395 @@
+<div class="dash-wrapper">
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">♡ AgendaAtendimentos · Studio Edition</span>
+      <h1>Olá, {{ sessao().nome }} ✨</h1>
+      <p class="subtitle">Organize seus horários, clientes e serviços com carinho</p>
+    </div>
+
+    <div class="user-actions">
+      <span class="email-pill">{{ sessao().email }}</span>
+      <button type="button" class="btn-sair" (click)="sair.emit()">Sair</button>
+    </div>
+  </header>
+
+  <nav class="nav-abas" aria-label="Navegação do painel">
+    <button
+      type="button"
+      [class.ativa]="abaAtiva() === 'agenda'"
+      (click)="trocarAba('agenda')"
+    >
+      📅 Agenda
+    </button>
+    <button
+      type="button"
+      [class.ativa]="abaAtiva() === 'clientes'"
+      (click)="trocarAba('clientes')"
+    >
+      💖 Clientes ({{ clientes().length }})
+    </button>
+    <button
+      type="button"
+      [class.ativa]="abaAtiva() === 'servicos'"
+      (click)="trocarAba('servicos')"
+    >
+      💅 Serviços ({{ servicos().length }})
+    </button>
+    <button
+      type="button"
+      [class.ativa]="abaAtiva() === 'expedientes'"
+      (click)="trocarAba('expedientes')"
+    >
+      ⏰ Expedientes ({{ expedientes().length }})
+    </button>
+  </nav>
+
+  @if (mensagem(); as msg) {
+    <div class="alerta" [class.erro]="msg.tipo === 'erro'" [class.sucesso]="msg.tipo === 'sucesso'">
+      <span>{{ msg.tipo === 'erro' ? '🌷' : '✨' }}</span>
+      <span>{{ msg.texto }}</span>
+    </div>
+  }
+
+  <!-- ================= ABA AGENDA ================= -->
+  @if (abaAtiva() === 'agenda') {
+    <section class="resumo-grid">
+      <div class="mini-card">
+        <span class="mini-label">Atendimentos no dia</span>
+        <strong class="mini-valor">{{ dataFiltro() ? agendamentos().length : '—' }}</strong>
+      </div>
+      <div class="mini-card">
+        <span class="mini-label">Serviços ativos</span>
+        <strong class="mini-valor">{{ servicos().length }}</strong>
+      </div>
+      <div class="mini-card">
+        <span class="mini-label">Clientes cadastradas</span>
+        <strong class="mini-valor">{{ clientes().length }}</strong>
+      </div>
+      <div class="mini-card">
+        <div>
+          <span class="mini-label">
+            Faturamento
+            @if (dataFiltro()) {
+              ({{ dataFiltro().slice(5, 7) }}/{{ dataFiltro().slice(0, 4) }})
+            }
+          </span>
+          @if (dataFiltro()) {
+            <small class="mini-sub">
+              {{ faturamentoMensal()?.quantidadeAtendimentosConcluidos ?? 0 }} concluído(s)
+            </small>
+          }
+        </div>
+        <strong class="mini-valor">
+          @if (dataFiltro()) {
+            R$ {{ (faturamentoMensal()?.valorTotal ?? 0) | number:'1.2-2' }}
+          } @else {
+            —
+          }
+        </strong>
+      </div>
+    </section>
+
+    <section class="grid-duas-colunas">
+      <div class="card">
+        <h2>Novo Atendimento ♡</h2>
+        <form (ngSubmit)="criarAgendamento()" class="form-coluna">
+          <label>
+            <span>Cliente</span>
+            <select name="clienteId" [(ngModel)]="novoAgendamentoClienteId" required>
+              <option [ngValue]="0" disabled>Selecione uma cliente</option>
+              @for (c of clientes(); track c.clienteId) {
+                <option [ngValue]="c.clienteId">{{ c.nomeCliente }} ({{ c.telefone }})</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <span>Serviço</span>
+            <select name="servicoId" [(ngModel)]="novoAgendamentoServicoId" required>
+              <option [ngValue]="0" disabled>Selecione um serviço</option>
+              @for (s of servicos(); track s.servicoId) {
+                <option [ngValue]="s.servicoId">
+                  {{ s.nomeServico }} · {{ s.duracaoMinutos }}min · R$ {{ s.preco | number:'1.2-2' }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <span>Data</span>
+            <input
+              type="date"
+              name="dataAgendamento"
+              [ngModel]="dataFiltro()"
+              (ngModelChange)="alterarDataFiltro($event)"
+              required
+            />
+          </label>
+
+          <label>
+            <span>Horário de início</span>
+            <input
+              type="time"
+              name="horaInicioAgendamento"
+              [(ngModel)]="novoAgendamentoHora"
+              required
+            />
+          </label>
+
+          <button
+            type="submit"
+            class="btn-principal"
+            [disabled]="!dataFiltro() || enviandoAgendamento()"
+          >
+            @if (enviandoAgendamento()) {
+              Agendando...
+            } @else {
+              Agendar horário ✨
+            }
+          </button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header-inline">
+          <h2>Agenda do Dia</h2>
+          <input
+            type="date"
+            [ngModel]="dataFiltro()"
+            (ngModelChange)="alterarDataFiltro($event)"
+            class="input-data-inline"
+          />
+        </div>
+
+        @if (!dataFiltro()) {
+          <p class="vazio">Selecione uma data para consultar a agenda.</p>
+        } @else if (agendamentos().length === 0) {
+          <p class="vazio">Nenhum atendimento marcado para esta data 🌸</p>
+        } @else {
+          <div class="lista-cards">
+            @for (ag of agendamentos(); track ag.agendamentoId) {
+              <div class="item-card">
+                <div class="item-topo">
+                  <strong>
+                    {{ ag.horarioInicio | date:'HH:mm' }} – {{ ag.horarioFim | date:'HH:mm' }}
+                  </strong>
+                  <span class="pill-preco">R$ {{ ag.valorAtendimento | number:'1.2-2' }}</span>
+                </div>
+                <p class="item-titulo">{{ ag.nomeCliente }}</p>
+                <p class="item-sub">{{ ag.nomeServico }} · {{ ag.statusDescricao }}</p>
+
+                <div class="item-acoes">
+                  <label class="status-select">
+                    <span>Status:</span>
+                    <select
+                      [ngModel]="ag.statusAgendamento"
+                      (ngModelChange)="atualizarStatus(ag, $event)"
+                      [disabled]="ag.statusAgendamento !== 1"
+                    >
+                      @for (st of statusOpcoes; track st.valor) {
+                        <option [ngValue]="st.valor" [disabled]="st.valor === 1">
+                          {{ st.label }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ================= ABA CLIENTES ================= -->
+  @if (abaAtiva() === 'clientes') {
+    <section class="grid-duas-colunas">
+      <div class="card">
+        <h2>{{ clienteEditandoId() !== null ? 'Editar Cliente' : 'Nova Cliente ♡' }}</h2>
+        <form (ngSubmit)="salvarCliente()" class="form-coluna">
+          <label>
+            <span>Nome</span>
+            <input type="text" name="nomeCliente" [(ngModel)]="nomeCliente" required />
+          </label>
+
+          <label>
+            <span>Telefone</span>
+            <input type="text" name="telefoneCliente" [(ngModel)]="telefoneCliente" placeholder="(16) 99999-9999" required />
+          </label>
+
+          <div class="botoes-form">
+            <button type="submit" class="btn-principal">
+              {{ clienteEditandoId() !== null ? 'Salvar alterações' : 'Cadastrar cliente ✨' }}
+            </button>
+            @if (clienteEditandoId() !== null) {
+              <button type="button" class="btn-secundario" (click)="cancelarEdicaoCliente()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Clientes Cadastradas</h2>
+        @if (clientes().length === 0) {
+          <p class="vazio">Nenhuma cliente cadastrada ainda 🌸</p>
+        } @else {
+          <div class="lista-cards">
+            @for (c of clientes(); track c.clienteId) {
+              <div class="item-card linha-flex">
+                <div>
+                  <p class="item-titulo">{{ c.nomeCliente }}</p>
+                  <p class="item-sub">{{ c.telefone }}</p>
+                </div>
+                <div class="acoes-mini">
+                  <button type="button" class="btn-mini" (click)="editarCliente(c)">Editar</button>
+                  <button type="button" class="btn-mini perigo" (click)="excluirCliente(c.clienteId)">Excluir</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ================= ABA SERVIÇOS ================= -->
+  @if (abaAtiva() === 'servicos') {
+    <section class="grid-duas-colunas">
+      <div class="card">
+        <h2>{{ servicoEditandoId() !== null ? 'Editar Serviço' : 'Novo Serviço ✨' }}</h2>
+        <form (ngSubmit)="salvarServico()" class="form-coluna">
+          <label>
+            <span>Nome do serviço</span>
+            <input type="text" name="nomeServico" [(ngModel)]="nomeServico" required />
+          </label>
+
+          <label>
+            <span>Duração (minutos)</span>
+            <input type="number" name="duracaoMinutos" [(ngModel)]="duracaoMinutos" min="5" required />
+          </label>
+
+          <label>
+            <span>Preço (R$)</span>
+            <input type="number" step="0.01" name="precoServico" [(ngModel)]="precoServico" min="0" required />
+          </label>
+
+          <div class="botoes-form">
+            <button type="submit" class="btn-principal">
+              {{ servicoEditandoId() !== null ? 'Salvar alterações' : 'Cadastrar serviço ♡' }}
+            </button>
+            @if (servicoEditandoId() !== null) {
+              <button type="button" class="btn-secundario" (click)="cancelarEdicaoServico()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Catálogo de Serviços</h2>
+        @if (servicos().length === 0) {
+          <p class="vazio">Nenhum serviço cadastrado ainda 🌸</p>
+        } @else {
+          <div class="lista-cards">
+            @for (s of servicos(); track s.servicoId) {
+              <div class="item-card linha-flex">
+                <div>
+                  <p class="item-titulo">{{ s.nomeServico }}</p>
+                  <p class="item-sub">{{ s.duracaoMinutos }} min · R$ {{ s.preco | number:'1.2-2' }}</p>
+                </div>
+                <div class="acoes-mini">
+                  <button type="button" class="btn-mini" (click)="editarServico(s)">Editar</button>
+                  <button type="button" class="btn-mini perigo" (click)="excluirServico(s.servicoId)">Excluir</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ================= ABA EXPEDIENTES ================= -->
+  @if (abaAtiva() === 'expedientes') {
+    <section class="grid-duas-colunas">
+      <div class="card">
+        <h2>{{ expedienteEditandoId() !== null ? 'Editar Expediente' : 'Novo Expediente ⏰' }}</h2>
+        <form (ngSubmit)="salvarExpediente()" class="form-coluna">
+          @if (expedienteEditandoId() === null) {
+            <label>
+              <span>Dia da semana</span>
+              <select name="diaSemana" [(ngModel)]="diaSemana" required>
+                @for (d of diasSemanaOpcoes; track d.valor) {
+                  <option [ngValue]="d.valor">{{ d.label }}</option>
+                }
+              </select>
+            </label>
+          }
+
+          <label>
+            <span>Hora início</span>
+            <input type="time" name="horaInicio" [(ngModel)]="horaInicio" required />
+          </label>
+
+          <label>
+            <span>Hora fim</span>
+            <input type="time" name="horaFim" [(ngModel)]="horaFim" required />
+          </label>
+
+          <div class="botoes-form">
+            <button type="submit" class="btn-principal">
+              {{ expedienteEditandoId() !== null ? 'Salvar alterações' : 'Salvar expediente ✨' }}
+            </button>
+            @if (expedienteEditandoId() !== null) {
+              <button type="button" class="btn-secundario" (click)="cancelarEdicaoExpediente()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Meus Horários de Trabalho</h2>
+        @if (expedientes().length === 0) {
+          <p class="vazio">Nenhum expediente configurado ainda 🌸</p>
+        } @else {
+          <div class="lista-cards">
+            @for (exp of expedientes(); track exp.id) {
+              <div class="item-card linha-flex">
+                <div>
+                  <p class="item-titulo">{{ exp.diaSemanaDescricao }}</p>
+                  <p class="item-sub">{{ exp.horaInicio.slice(0, 5) }} às {{ exp.horaFim.slice(0, 5) }}</p>
+                </div>
+                <div class="acoes-mini">
+                  <button type="button" class="btn-mini" (click)="editarExpediente(exp)">Editar</button>
+                  <button type="button" class="btn-mini perigo" (click)="excluirExpediente(exp.id)">Excluir</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ================= RODAPÉ ================= -->
+  <footer class="rodape">
+    <div class="rodape-topo">
+      <div class="rodape-marca">
+        <span class="rodape-logo">♡ AgendaAtendimentos</span>
+        <p>Feito com carinho para facilitar o dia a dia do seu estúdio ✨</p>
+      </div>
+
+      <div class="rodape-links">
+        <button type="button" (click)="trocarAba('agenda')">Agenda</button>
+        <button type="button" (click)="trocarAba('clientes')">Clientes</button>
+        <button type="button" (click)="trocarAba('servicos')">Serviços</button>
+        <button type="button" (click)="trocarAba('expedientes')">Expedientes</button>
+      </div>
+    </div>
+
+    <div class="rodape-base">
+      <span>© 2026 AgendaAtendimentos · Todos os direitos reservados</span>
+      <span>Dica: configure seus expedientes antes de abrir novos horários 🌸</span>
+    </div>
+  </footer>
+</div>

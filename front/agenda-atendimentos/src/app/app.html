@@ -1,0 +1,9 @@
+@if (sessao(); as dadosSessao) {
+  <app-dashboard-page
+    [sessao]="dadosSessao"
+    (sair)="aoSair()"
+    (sessaoExpirada)="aoExpirarSessao()"
+  />
+} @else {
+  <app-auth-page [avisoSessao]="avisoLogin()" (autenticado)="aoAutenticar($event)" />
+}
