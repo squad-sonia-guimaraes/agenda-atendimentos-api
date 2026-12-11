@@ -187,9 +187,6 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-// Redirecionamento HTTPS
-app.UseHttpsRedirection();
-
 // Autenticação e autorização
 app.UseAuthentication();
 app.UseAuthorization();
