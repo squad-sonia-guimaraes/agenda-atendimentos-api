@@ -1,0 +1,38 @@
+# Git
+.git
+.gitignore
+
+# Compilação
+**/bin/
+**/obj/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Arquivos locais
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+
+# Configurações locais
+.env
+.env.*
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+# Segredos
+**/secrets/
+**/secrets.json
+
+# Testes
+AgendaAtendimentos.Tests/
+
+# Documentação e arquivos temporários
+*.log
+*.tmp

@@ -91,6 +91,9 @@ builder.Services.AddCors(options =>
 // Tratamento de erros
 builder.Services.AddProblemDetails();
 
+// Health check para monitoramento da API
+builder.Services.AddHealthChecks();
+
 // Configuração dos Controllers
 builder.Services.AddControllers();
 
@@ -190,14 +193,12 @@ app.UseSwaggerUI(options =>
 // CORS antes do redirecionamento: o navegador não aceita redirect na pré-verificação (OPTIONS)
 app.UseCors("PermitirAngular");
 
+// Redirecionamento HTTPS
 // Em Development o front chama http://localhost:5216
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
-
-// Redirecionamento HTTPS
-app.UseHttpsRedirection();
 
 // Autenticação e autorização
 app.UseAuthentication();
@@ -205,6 +206,10 @@ app.UseAuthorization();
 
 // Mapeamento dos Controllers
 app.MapControllers();
+
+// Health check público para monitoramento no Render
+app.MapHealthChecks("/health")
+    .AllowAnonymous();
 
 app.Run();
 
