@@ -55,7 +55,7 @@
     <section class="resumo-grid">
       <div class="mini-card">
         <span class="mini-label">Atendimentos no dia</span>
-        <strong class="mini-valor">{{ agendamentos().length }}</strong>
+        <strong class="mini-valor">{{ dataFiltro() ? agendamentos().length : '—' }}</strong>
       </div>
       <div class="mini-card">
         <span class="mini-label">Serviços ativos</span>
@@ -68,14 +68,23 @@
       <div class="mini-card">
         <div>
           <span class="mini-label">
-            Faturamento ({{ dataFiltro().slice(5, 7) }}/{{ dataFiltro().slice(0, 4) }})
+            Faturamento
+            @if (dataFiltro()) {
+              ({{ dataFiltro().slice(5, 7) }}/{{ dataFiltro().slice(0, 4) }})
+            }
           </span>
-          <small class="mini-sub">
-            {{ faturamentoMensal()?.quantidadeAtendimentosConcluidos ?? 0 }} concluído(s)
-          </small>
+          @if (dataFiltro()) {
+            <small class="mini-sub">
+              {{ faturamentoMensal()?.quantidadeAtendimentosConcluidos ?? 0 }} concluído(s)
+            </small>
+          }
         </div>
         <strong class="mini-valor">
-          R$ {{ (faturamentoMensal()?.valorTotal ?? 0) | number:'1.2-2' }}
+          @if (dataFiltro()) {
+            R$ {{ (faturamentoMensal()?.valorTotal ?? 0) | number:'1.2-2' }}
+          } @else {
+            —
+          }
         </strong>
       </div>
     </section>
@@ -127,7 +136,17 @@
             />
           </label>
 
-          <button type="submit" class="btn-principal">Agendar horário ✨</button>
+          <button
+            type="submit"
+            class="btn-principal"
+            [disabled]="!dataFiltro() || enviandoAgendamento()"
+          >
+            @if (enviandoAgendamento()) {
+              Agendando...
+            } @else {
+              Agendar horário ✨
+            }
+          </button>
         </form>
       </div>
 
@@ -142,7 +161,9 @@
           />
         </div>
 
-        @if (agendamentos().length === 0) {
+        @if (!dataFiltro()) {
+          <p class="vazio">Selecione uma data para consultar a agenda.</p>
+        } @else if (agendamentos().length === 0) {
           <p class="vazio">Nenhum atendimento marcado para esta data 🌸</p>
         } @else {
           <div class="lista-cards">
@@ -162,10 +183,13 @@
                     <span>Status:</span>
                     <select
                       [ngModel]="ag.statusAgendamento"
-                      (ngModelChange)="atualizarStatus(ag.agendamentoId, $event)"
+                      (ngModelChange)="atualizarStatus(ag, $event)"
+                      [disabled]="ag.statusAgendamento !== 1"
                     >
                       @for (st of statusOpcoes; track st.valor) {
-                        <option [ngValue]="st.valor">{{ st.label }}</option>
+                        <option [ngValue]="st.valor" [disabled]="st.valor === 1">
+                          {{ st.label }}
+                        </option>
                       }
                     </select>
                   </label>

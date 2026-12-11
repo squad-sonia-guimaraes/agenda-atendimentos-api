@@ -2,6 +2,8 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthResponse, ProblemDetailsError } from '../../../types/auth';
 import {
   AgendamentoResponse,
@@ -29,10 +31,13 @@ type AbaDashboard = 'agenda' | 'clientes' | 'servicos' | 'expedientes';
 })
 export class DashboardPage implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'https://agenda-atendimentos-api.onrender.com';
+  private readonly apiUrl = environment.apiUrl;
+  private agendaConsultaId = 0;
+  private faturamentoConsultaId = 0;
 
   sessao = input.required<AuthResponse>();
   sair = output<void>();
+  sessaoExpirada = output<void>();
 
   abaAtiva = signal<AbaDashboard>('agenda');
   carregando = signal(false);
@@ -49,6 +54,7 @@ export class DashboardPage implements OnInit {
   dataFiltro = signal(this.hojeFormatado());
 
   // Form Novo Agendamento
+  enviandoAgendamento = signal(false);
   novoAgendamentoClienteId = 0;
   novoAgendamentoServicoId = 0;
   novoAgendamentoHora = '09:00';
@@ -80,12 +86,11 @@ export class DashboardPage implements OnInit {
     { valor: 6, label: 'Sábado' },
   ];
 
-  // Ajuste os valores numéricos caso o enum StatusAgendamento no C# comece em 1
   readonly statusOpcoes = [
-    { valor: 0, label: 'Agendado' },
-    { valor: 1, label: 'Confirmado' },
+    { valor: 1, label: 'Agendado' },
     { valor: 2, label: 'Concluído' },
     { valor: 3, label: 'Cancelado' },
+    { valor: 4, label: 'Faltou' },
   ];
 
   ngOnInit(): void {
@@ -115,11 +120,13 @@ export class DashboardPage implements OnInit {
 
   // ================= FATURAMENTO =================
   buscarFaturamento(): void {
+    const consultaId = ++this.faturamentoConsultaId;
     const [anoStr, mesStr] = this.dataFiltro().split('-');
     const ano = Number(anoStr);
     const mes = Number(mesStr);
 
     if (!ano || !mes) {
+      this.faturamentoMensal.set(null);
       return;
     }
 
@@ -128,24 +135,48 @@ export class DashboardPage implements OnInit {
         params: { mes, ano },
       })
       .subscribe({
-        next: (res) => this.faturamentoMensal.set(res),
-        error: (err: HttpErrorResponse) => this.tratarErro(err),
+        next: (res) => {
+          if (consultaId === this.faturamentoConsultaId) {
+            this.faturamentoMensal.set(res);
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          if (consultaId === this.faturamentoConsultaId) {
+            this.tratarErro(err);
+          }
+        },
       });
   }
 
   // ================= AGENDA =================
   buscarAgenda(): void {
+    const consultaId = ++this.agendaConsultaId;
+    const data = this.dataFiltro();
+    if (!data) {
+      this.agendamentos.set([]);
+      this.carregando.set(false);
+      return;
+    }
+
     this.carregando.set(true);
     this.http
       .get<AgendamentoResponse[]>(`${this.apiUrl}/api/agendamentos`, {
-        params: { data: this.dataFiltro() },
+        params: { data },
       })
       .subscribe({
         next: (lista) => {
+          if (consultaId !== this.agendaConsultaId) {
+            return;
+          }
+
           this.agendamentos.set(lista);
           this.carregando.set(false);
         },
-        error: (err: HttpErrorResponse) => this.tratarErro(err),
+        error: (err: HttpErrorResponse) => {
+          if (consultaId === this.agendaConsultaId) {
+            this.tratarErro(err);
+          }
+        },
       });
   }
 
@@ -162,38 +193,38 @@ export class DashboardPage implements OnInit {
   }
 
   criarAgendamento(): void {
-    if (!this.novoAgendamentoClienteId || !this.novoAgendamentoServicoId || !this.novoAgendamentoHora) {
+    if (this.enviandoAgendamento()) {
+      return;
+    }
+
+    const data = this.dataFiltro();
+    if (!data) {
+      this.mensagem.set({ tipo: 'erro', texto: 'Selecione uma data para agendar.' });
+      return;
+    }
+
+    if (
+      !this.clientes().some((c) => c.clienteId === this.novoAgendamentoClienteId) ||
+      !this.servicos().some((s) => s.servicoId === this.novoAgendamentoServicoId) ||
+      !this.novoAgendamentoHora
+    ) {
       this.mensagem.set({ tipo: 'erro', texto: 'Selecione cliente, serviço e horário.' });
       return;
     }
 
     const payload: CriarAgendamentoRequest = {
-      clienteId: Number(this.novoAgendamentoClienteId),
-      servicoId: Number(this.novoAgendamentoServicoId),
-      horarioInicio: `${this.dataFiltro()}T${this.novoAgendamentoHora}:00`,
+      clienteId: this.novoAgendamentoClienteId,
+      servicoId: this.novoAgendamentoServicoId,
+      horarioInicio: `${data}T${this.novoAgendamentoHora}:00`,
     };
 
-    this.carregando.set(true);
-    this.http.post<AgendamentoResponse>(`${this.apiUrl}/api/agendamentos`, payload).subscribe({
-      next: () => {
-        this.mensagem.set({ tipo: 'sucesso', texto: 'Atendimento agendado com sucesso! ✨' });
-        this.buscarAgenda();
-        this.buscarFaturamento();
-      },
-      error: (err: HttpErrorResponse) => this.tratarErro(err),
-    });
-  }
-
-  atualizarStatus(agendamentoId: number, novoStatus: string | number): void {
-    const payload: AtualizarStatusAgendamentoRequest = {
-      statusAgendamento: Number(novoStatus),
-    };
-
+    this.enviandoAgendamento.set(true);
     this.http
-      .put(`${this.apiUrl}/api/agendamentos/${agendamentoId}/status`, payload)
+      .post<AgendamentoResponse>(`${this.apiUrl}/api/agendamentos`, payload)
+      .pipe(finalize(() => this.enviandoAgendamento.set(false)))
       .subscribe({
         next: () => {
-          this.mensagem.set({ tipo: 'sucesso', texto: 'Status atualizado! ♡' });
+          this.mensagem.set({ tipo: 'sucesso', texto: 'Atendimento agendado com sucesso! ✨' });
           this.buscarAgenda();
           this.buscarFaturamento();
         },
@@ -201,14 +232,50 @@ export class DashboardPage implements OnInit {
       });
   }
 
+  atualizarStatus(agendamento: AgendamentoResponse, novoStatus: number): void {
+    const statusAnterior = agendamento.statusAgendamento;
+
+    // Deixa a lista igual ao que o seletor mostra enquanto espera o backend
+    this.definirStatusNaLista(agendamento.agendamentoId, novoStatus);
+
+    const payload: AtualizarStatusAgendamentoRequest = {
+      statusAgendamento: novoStatus,
+    };
+
+    this.http
+      .put(`${this.apiUrl}/api/agendamentos/${agendamento.agendamentoId}/status`, payload)
+      .subscribe({
+        next: () => {
+          this.mensagem.set({ tipo: 'sucesso', texto: 'Status atualizado! ♡' });
+          this.buscarAgenda();
+          this.buscarFaturamento();
+        },
+        error: (err: HttpErrorResponse) => {
+          // Backend recusou: o seletor volta para o status salvo
+          this.definirStatusNaLista(agendamento.agendamentoId, statusAnterior);
+          this.tratarErro(err);
+        },
+      });
+  }
+
+  private definirStatusNaLista(agendamentoId: number, status: number): void {
+    this.agendamentos.update((lista) =>
+      lista.map((a) =>
+        a.agendamentoId === agendamentoId ? { ...a, statusAgendamento: status } : a
+      )
+    );
+  }
+
   // ================= CLIENTES =================
   buscarClientes(): void {
     this.http.get<ClienteResponse[]>(`${this.apiUrl}/api/clientes`).subscribe({
       next: (lista) => {
-        this.clientes.set(lista);
-        if (!this.novoAgendamentoClienteId && lista.length > 0) {
-          this.novoAgendamentoClienteId = lista[0].clienteId;
+        if (!this.novoAgendamentoClienteId && this.clientes().length === 0) {
+          this.novoAgendamentoClienteId = lista[0]?.clienteId ?? 0;
+        } else if (!lista.some((c) => c.clienteId === this.novoAgendamentoClienteId)) {
+          this.novoAgendamentoClienteId = 0;
         }
+        this.clientes.set(lista);
       },
       error: (err: HttpErrorResponse) => this.tratarErro(err),
     });
@@ -260,6 +327,10 @@ export class DashboardPage implements OnInit {
   excluirCliente(id: number): void {
     this.http.delete(`${this.apiUrl}/api/clientes/${id}`).subscribe({
       next: () => {
+        this.clientes.update((lista) => lista.filter((cliente) => cliente.clienteId !== id));
+        if (this.novoAgendamentoClienteId === id) {
+          this.novoAgendamentoClienteId = 0;
+        }
         this.mensagem.set({ tipo: 'sucesso', texto: 'Cliente removido.' });
         this.buscarClientes();
       },
@@ -271,10 +342,12 @@ export class DashboardPage implements OnInit {
   buscarServicos(): void {
     this.http.get<ServicoResponse[]>(`${this.apiUrl}/api/servicos`).subscribe({
       next: (lista) => {
-        this.servicos.set(lista);
-        if (!this.novoAgendamentoServicoId && lista.length > 0) {
-          this.novoAgendamentoServicoId = lista[0].servicoId;
+        if (!this.novoAgendamentoServicoId && this.servicos().length === 0) {
+          this.novoAgendamentoServicoId = lista[0]?.servicoId ?? 0;
+        } else if (!lista.some((s) => s.servicoId === this.novoAgendamentoServicoId)) {
+          this.novoAgendamentoServicoId = 0;
         }
+        this.servicos.set(lista);
       },
       error: (err: HttpErrorResponse) => this.tratarErro(err),
     });
@@ -330,6 +403,10 @@ export class DashboardPage implements OnInit {
   excluirServico(id: number): void {
     this.http.delete(`${this.apiUrl}/api/servicos/${id}`).subscribe({
       next: () => {
+        this.servicos.update((lista) => lista.filter((servico) => servico.servicoId !== id));
+        if (this.novoAgendamentoServicoId === id) {
+          this.novoAgendamentoServicoId = 0;
+        }
         this.mensagem.set({ tipo: 'sucesso', texto: 'Serviço removido.' });
         this.buscarServicos();
       },
@@ -413,11 +490,7 @@ export class DashboardPage implements OnInit {
     this.carregando.set(false);
 
     if (err.status === 401) {
-      this.mensagem.set({
-        tipo: 'erro',
-        texto: 'Sessão expirada. Faça login novamente.',
-      });
-      this.sair.emit();
+      this.sessaoExpirada.emit();
       return;
     }
 

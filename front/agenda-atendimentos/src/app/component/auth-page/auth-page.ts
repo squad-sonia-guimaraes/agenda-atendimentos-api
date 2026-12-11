@@ -1,7 +1,8 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import {
   AuthResponse,
   LoginRequest,
@@ -18,10 +19,11 @@ import {
 export class AuthPage {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'https://agenda-atendimentos-api.onrender.com';
+  private readonly apiUrl = environment.apiUrl;
   private readonly loginUrl = `${this.apiUrl}/api/auth/login`;
   private readonly registerUrl = `${this.apiUrl}/api/auth/cadastro`;
 
+  avisoSessao = input<string | null>(null);
   autenticado = output<AuthResponse>();
 
   modo = signal<'login' | 'cadastro'>('login');
@@ -29,13 +31,8 @@ export class AuthPage {
   email = '';
   senha = '';
   carregando = signal(false);
-  erro = signal<string | null>(null);
-  sessao = signal<AuthResponse | null>(this.lerSessaoSalva());
-
-  private lerSessaoSalva(): AuthResponse | null {
-    const salvo = localStorage.getItem('auth_sessao');
-    return salvo ? (JSON.parse(salvo) as AuthResponse) : null;
-  }
+  erro = linkedSignal(() => this.avisoSessao());
+  sessao = signal<AuthResponse | null>(null);
 
   trocarModo(novoModo: 'login' | 'cadastro'): void {
     this.modo.set(novoModo);
