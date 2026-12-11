@@ -13,17 +13,20 @@ public class AgendamentoService : IAgendamentoService
     private readonly IClienteRepository _clienteRepository;
     private readonly IServicoRepository _servicoRepository;
     private readonly IExpedienteRepository _expedienteRepository;
+    private readonly TimeProvider _timeProvider;
 
     public AgendamentoService(
         IAgendamentoRepository agendamentoRepository,
         IClienteRepository clienteRepository,
         IServicoRepository servicoRepository,
-        IExpedienteRepository expedienteRepository)
+        IExpedienteRepository expedienteRepository,
+        TimeProvider timeProvider)
     {
         _agendamentoRepository = agendamentoRepository;
         _clienteRepository = clienteRepository;
         _servicoRepository = servicoRepository;
         _expedienteRepository = expedienteRepository;
+        _timeProvider = timeProvider;
     }
 
     public async Task<AgendamentoResponse> CriarAsync(
@@ -37,10 +40,21 @@ public class AgendamentoService : IAgendamentoService
                 nameof(CriarAgendamentoRequest.HorarioInicio));
         }
 
-        if (request.HorarioInicio.Value.Kind != DateTimeKind.Unspecified)
+        var horarioInicio = request.HorarioInicio.Value;
+
+        if (horarioInicio.Kind != DateTimeKind.Unspecified)
         {
             throw new ArgumentException(
                 "Informe o horário sem fuso horário, no formato 2026-11-03T10:00:00.",
+                nameof(CriarAgendamentoRequest.HorarioInicio));
+        }
+
+        var agora = _timeProvider.GetLocalNow().DateTime;
+
+        if (horarioInicio <= agora)
+        {
+            throw new ArgumentException(
+                "Não é possível agendar em uma data ou horário que já passou.",
                 nameof(CriarAgendamentoRequest.HorarioInicio));
         }
 
@@ -64,7 +78,6 @@ public class AgendamentoService : IAgendamentoService
                 nameof(CriarAgendamentoRequest.ServicoId));
         }
 
-        var horarioInicio = request.HorarioInicio.Value;
         var horarioFim = CalcularHorarioFim(horarioInicio, servico.DuracaoMinutos);
 
         await ValidarExpedienteAsync(horarioInicio, horarioFim, profissionalId);

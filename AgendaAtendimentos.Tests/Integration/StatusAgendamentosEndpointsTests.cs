@@ -22,17 +22,22 @@ public class StatusAgendamentosEndpointsTests
     }
 
     private async Task<(HttpClient Client, int AgendamentoId)>
-        PrepararAgendamentoAsync()
+        PrepararAgendamentoAsync(bool agendamentoPassado = false)
     {
         var client = _factory.CreateClient();
 
         var auth = await _factory.CadastrarEAutenticarAsync(client);
 
+        // Segunda-feira anterior ou posterior ao relógio fixo.
+        var horarioInicio = agendamentoPassado
+            ? new DateTime(2026, 10, 26, 10, 0, 0)
+            : new DateTime(2026, 12, 7, 10, 0, 0);
+
         var agendamento = new Agendamento
         {
             ProfissionalId = auth.ProfissionalId,
-            HorarioInicio = new DateTime(2026, 12, 7, 10, 0, 0),
-            HorarioFim = new DateTime(2026, 12, 7, 10, 45, 0),
+            HorarioInicio = horarioInicio,
+            HorarioFim = horarioInicio.AddMinutes(45),
             ValorAtendimento = 80m,
             StatusAgendamento = StatusAgendamento.Agendado
         };
@@ -117,6 +122,23 @@ public class StatusAgendamentosEndpointsTests
         });
     }
 
+    private Task AlterarStatusNoBancoAsync(
+        int agendamentoId,
+        StatusAgendamento novoStatus)
+    {
+        return _factory.ExecutarComDbAsync(async db =>
+        {
+            var agendamento = await db.Agendamentos
+                .FindAsync(agendamentoId);
+
+            Assert.NotNull(agendamento);
+
+            agendamento!.StatusAgendamento = novoStatus;
+
+            await db.SaveChangesAsync();
+        });
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -124,7 +146,8 @@ public class StatusAgendamentosEndpointsTests
     public async Task AtualizarStatus_ComTransicaoPermitida_DeveRetornar200(
         int novoStatus)
     {
-        var (client, id) = await PrepararAgendamentoAsync();
+        var (client, id) =
+            await PrepararAgendamentoAsync(agendamentoPassado: true);
 
         using (client)
         {
@@ -138,6 +161,7 @@ public class StatusAgendamentosEndpointsTests
 
             Assert.NotNull(resultado);
             Assert.Equal(id, resultado!.AgendamentoId);
+
             Assert.Equal(
                 (StatusAgendamento)novoStatus,
                 resultado.StatusAgendamento);
@@ -147,11 +171,13 @@ public class StatusAgendamentosEndpointsTests
     [Fact]
     public async Task AtualizarStatus_DevePersistirAlteracao()
     {
-        var (client, id) = await PrepararAgendamentoAsync();
+        var (client, id) =
+            await PrepararAgendamentoAsync(agendamentoPassado: true);
 
         using (client)
         {
-            var response = await AtualizarStatusAsync(client, id, 2);
+            var response = await AtualizarStatusAsync(
+                client, id, 2);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -180,7 +206,9 @@ public class StatusAgendamentosEndpointsTests
             var response = await AtualizarStatusAsync(
                 client, 99999, 2);
 
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(
+                HttpStatusCode.NotFound,
+                response.StatusCode);
         }
     }
 
@@ -199,7 +227,9 @@ public class StatusAgendamentosEndpointsTests
             var response = await AtualizarStatusAsync(
                 clientB, id, 2);
 
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(
+                HttpStatusCode.NotFound,
+                response.StatusCode);
         }
     }
 
@@ -211,25 +241,32 @@ public class StatusAgendamentosEndpointsTests
         var response = await AtualizarStatusAsync(
             client, 99999, 2);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
     }
 
     [Fact]
     public async Task AtualizarStatus_ComTransicaoProibida_DeveRetornar409()
     {
-        var (client, id) = await PrepararAgendamentoAsync();
+        var (client, id) =
+            await PrepararAgendamentoAsync(agendamentoPassado: true);
 
         using (client)
         {
             var primeiraResposta = await AtualizarStatusAsync(
                 client, id, 2);
 
-            Assert.Equal(HttpStatusCode.OK, primeiraResposta.StatusCode);
+            Assert.Equal(
+                HttpStatusCode.OK,
+                primeiraResposta.StatusCode);
 
             var response = await AtualizarStatusAsync(
                 client, id, 3);
 
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(
+                HttpStatusCode.Conflict,
+                response.StatusCode);
         }
     }
 
@@ -247,7 +284,9 @@ public class StatusAgendamentosEndpointsTests
             var response = await AtualizarStatusAsync(
                 client, id, novoStatus);
 
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                response.StatusCode);
         }
     }
 
@@ -261,7 +300,9 @@ public class StatusAgendamentosEndpointsTests
             var atualizacao = await AtualizarStatusAsync(
                 client, id, 3);
 
-            Assert.Equal(HttpStatusCode.OK, atualizacao.StatusCode);
+            Assert.Equal(
+                HttpStatusCode.OK,
+                atualizacao.StatusCode);
 
             var novaReserva = await CriarNoMesmoHorarioAsync(
                 client, id);
@@ -275,17 +316,16 @@ public class StatusAgendamentosEndpointsTests
     [Theory]
     [InlineData(StatusAgendamento.Concluido)]
     [InlineData(StatusAgendamento.Faltou)]
-    public async Task AtualizarStatus_Finalizado_DeveManterHorarioOcupado(
+    public async Task AgendamentoFinalizado_DeveManterHorarioOcupado(
         StatusAgendamento novoStatus)
     {
         var (client, id) = await PrepararAgendamentoAsync();
 
         using (client)
         {
-            var atualizacao = await AtualizarStatusAsync(
-                client, id, (int)novoStatus);
-
-            Assert.Equal(HttpStatusCode.OK, atualizacao.StatusCode);
+            // Prepara o estado diretamente no banco para
+            // testar somente a regra de disponibilidade.
+            await AlterarStatusNoBancoAsync(id, novoStatus);
 
             var novaReserva = await CriarNoMesmoHorarioAsync(
                 client, id);
@@ -293,6 +333,27 @@ public class StatusAgendamentosEndpointsTests
             Assert.Equal(
                 HttpStatusCode.Conflict,
                 novaReserva.StatusCode);
+        }
+    }
+
+    [Theory]
+    [InlineData(StatusAgendamento.Concluido)]
+    [InlineData(StatusAgendamento.Faltou)]
+    public async Task AtualizarStatus_AgendamentoFuturo_DeveRetornar409(
+        StatusAgendamento novoStatus)
+    {
+        var (client, id) = await PrepararAgendamentoAsync();
+
+        using (client)
+        {
+            var response = await AtualizarStatusAsync(
+                client,
+                id,
+                (int)novoStatus);
+
+            Assert.Equal(
+                HttpStatusCode.Conflict,
+                response.StatusCode);
         }
     }
 }

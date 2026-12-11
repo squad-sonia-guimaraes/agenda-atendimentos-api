@@ -22,11 +22,16 @@ public class ClienteService : IClienteService
         CriarClienteRequest request,
         int profissionalId)
     {
+        var nomeCliente = NormalizarNome(request.NomeCliente);
+        var telefone = NormalizarTelefone(request.Telefone);
+
+        await ValidarDuplicidadeAsync(nomeCliente, telefone, profissionalId);
+
         var cliente = new Cliente
         {
             ProfissionalId = profissionalId,
-            NomeCliente = NormalizarNome(request.NomeCliente),
-            Telefone = request.Telefone
+            NomeCliente = nomeCliente,
+            Telefone = telefone
         };
 
         await _clienteRepository.CadastrarAsync(cliente);
@@ -69,8 +74,13 @@ public class ClienteService : IClienteService
 
         if (cliente == null) throw new KeyNotFoundException($"Cliente {clienteId} não encontrado.");
 
-        cliente.NomeCliente = NormalizarNome(request.NomeCliente);
-        cliente.Telefone = request.Telefone;
+        var nomeCliente = NormalizarNome(request.NomeCliente);
+        var telefone = NormalizarTelefone(request.Telefone);
+
+        await ValidarDuplicidadeAsync(nomeCliente, telefone, profissionalId, clienteId);
+
+        cliente.NomeCliente = nomeCliente;
+        cliente.Telefone = telefone;
 
         _clienteRepository.Atualizar(cliente);
         await _clienteRepository.SalvarAsync();
@@ -92,30 +102,62 @@ public class ClienteService : IClienteService
                 $"Cliente {clienteId} não encontrado.");
         }
 
-        // Impede a exclusão de clientes com agendamentos vinculados.
-        var possuiAgendamentos =
-            await _agendamentoRepository.ClientePossuiAgendamentosAsync(
+        // Só bloqueia se houver agendamento pendente (status Agendado).
+        var possuiAgendamentosPendentes =
+            await _agendamentoRepository.ClientePossuiAgendamentosPendentesAsync(
                 clienteId,
                 profissionalId);
 
-        if (possuiAgendamentos)
+        if (possuiAgendamentosPendentes)
         {
             throw new InvalidOperationException(
-                "Não é permitido excluir um cliente com agendamentos vinculados.");
+                "Não é permitido excluir um cliente com agendamentos pendentes. " +
+                "Conclua ou cancele esses agendamentos antes.");
         }
 
-        _clienteRepository.Excluir(cliente);
+        // Exclusão lógica: preserva o histórico de agendamentos e o faturamento.
+        cliente.Ativo = false;
+
+        _clienteRepository.Atualizar(cliente);
 
         await _clienteRepository.SalvarAsync();
 
         return true;
     }
 
+    private async Task ValidarDuplicidadeAsync(
+        string nomeCliente,
+        string telefone,
+        int profissionalId,
+        int? ignorarClienteId = null)
+    {
+        var duplicado = await _clienteRepository.ExisteClienteDuplicadoAsync(
+            nomeCliente,
+            telefone,
+            profissionalId,
+            ignorarClienteId);
+
+        if (duplicado)
+        {
+            throw new InvalidOperationException(
+                "Já existe um cliente cadastrado com este nome e telefone.");
+        }
+    }
+
     private static string NormalizarNome(string nomeCliente)
     {
-        var nome = nomeCliente.Trim();
+        if (string.IsNullOrWhiteSpace(nomeCliente))
+        {
+            throw new ArgumentException(
+                "O nome do cliente é obrigatório.",
+                nameof(CriarClienteRequest.NomeCliente));
+        }
 
-        if (nome.Length < 2)
+        var nome = string.Join(
+            " ",
+            nomeCliente.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        if (nome.Length is < 2 or > 100)
         {
             throw new ArgumentException(
                 "O nome do cliente deve ter entre 2 e 100 caracteres.",
@@ -123,6 +165,27 @@ public class ClienteService : IClienteService
         }
 
         return nome;
+    }
+
+    private static string NormalizarTelefone(string telefone)
+    {
+        if (string.IsNullOrWhiteSpace(telefone))
+        {
+            throw new ArgumentException(
+                "O telefone é obrigatório.",
+                nameof(CriarClienteRequest.Telefone));
+        }
+
+        var digitos = new string(telefone.Where(c => c is >= '0' and <= '9').ToArray());
+
+        if (digitos.Length is < 10 or > 11)
+        {
+            throw new ArgumentException(
+                "Informe um telefone com DDD e 10 ou 11 dígitos.",
+                nameof(CriarClienteRequest.Telefone));
+        }
+
+        return digitos;
     }
 
     private static ClienteResponse ConverterParaResponse(Cliente cliente)

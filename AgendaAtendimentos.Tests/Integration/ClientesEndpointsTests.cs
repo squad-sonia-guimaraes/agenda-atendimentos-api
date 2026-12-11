@@ -46,7 +46,7 @@ public class ClientesEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.NotNull(cliente);
         Assert.True(cliente!.ClienteId > 0);
         Assert.Equal("Juliana Costa", cliente.NomeCliente);
-        Assert.Equal("(11) 98888-7777", cliente.Telefone);
+        Assert.Equal("11988887777", cliente.Telefone);
 
         var getProprio = await clientA.GetAsync($"/api/clientes/{cliente.ClienteId}");
         Assert.Equal(HttpStatusCode.OK, getProprio.StatusCode);
@@ -83,7 +83,7 @@ public class ClientesEndpointsTests : IClassFixture<CustomWebApplicationFactory>
 
         var createResponse = await client.PostAsJsonAsync("/api/clientes", new
         {
-            NomeCliente = "  Juliana Costa  ",
+            NomeCliente = "  Juliana    Costa  ",
             Telefone = "11988887777"
         });
 
@@ -93,7 +93,7 @@ public class ClientesEndpointsTests : IClassFixture<CustomWebApplicationFactory>
 
         var updateResponse = await client.PutAsJsonAsync($"/api/clientes/{cliente.ClienteId}", new
         {
-            NomeCliente = "  Juliana Souza ",
+            NomeCliente = "  Juliana   Souza ",
             Telefone = "11988887777"
         });
 

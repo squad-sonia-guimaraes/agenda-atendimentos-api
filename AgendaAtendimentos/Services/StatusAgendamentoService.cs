@@ -9,11 +9,14 @@ namespace AgendaAtendimentos.Services;
 public class StatusAgendamentoService : IStatusAgendamentoService
 {
     private readonly IAgendamentoRepository _agendamentoRepository;
+    private readonly TimeProvider _timeProvider;
 
     public StatusAgendamentoService(
-        IAgendamentoRepository agendamentoRepository)
+        IAgendamentoRepository agendamentoRepository,
+        TimeProvider timeProvider)
     {
         _agendamentoRepository = agendamentoRepository;
+        _timeProvider = timeProvider;
     }
 
     public async Task<StatusAgendamentoResponse> AtualizarStatusAsync(
@@ -32,6 +35,17 @@ public class StatusAgendamentoService : IStatusAgendamentoService
         if (agendamento is null) throw new KeyNotFoundException($"Agendamento {agendamentoId} não encontrado");
 
         ValidarTransicaoStatus(agendamento.StatusAgendamento, novoStatus);
+
+        // Concluído e Faltou só fazem sentido depois que o atendimento começou.
+        // Cancelar continua permitido a qualquer momento.
+        var agora = _timeProvider.GetLocalNow().DateTime;
+
+        if ((novoStatus == StatusAgendamento.Concluido || novoStatus == StatusAgendamento.Faltou) &&
+            agendamento.HorarioInicio > agora)
+        {
+            throw new InvalidOperationException(
+                "Só é possível marcar como Concluído ou Faltou depois do horário de início do atendimento.");
+        }
 
         agendamento.StatusAgendamento = novoStatus;
 

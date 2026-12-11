@@ -10,9 +10,15 @@ public interface IServicoRepository
 
     Task<Servico?> BuscarPorIdAsync(int servicoId, int profissionalId);
 
-    void Atualizar(Servico servico);
+    Task<bool> ExisteServicoDuplicadoAsync(
+        string nomeServico,
+        int duracaoMinutos,
+        decimal preco,
+        int profissionalId,
+        int? ignorarServicoId = null);
 
-    void Excluir(Servico servico);
+    // Também usado para a exclusão lógica (Ativo = false)
+    void Atualizar(Servico servico);
 
     Task SalvarAsync();
 }

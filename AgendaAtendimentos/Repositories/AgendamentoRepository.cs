@@ -75,24 +75,26 @@ public class AgendamentoRepository : IAgendamentoRepository
                 a.HorarioFim > horarioInicio);
     }
 
-    public async Task<bool> ClientePossuiAgendamentosAsync(
+    public async Task<bool> ClientePossuiAgendamentosPendentesAsync(
         int clienteId,
         int profissionalId)
     {
         return await _db.Agendamentos
             .AnyAsync(a =>
                 a.ClienteId == clienteId &&
-                a.ProfissionalId == profissionalId);
+                a.ProfissionalId == profissionalId &&
+                a.StatusAgendamento == StatusAgendamento.Agendado);
     }
 
-    public async Task<bool> ServicoPossuiAgendamentosAsync(
+    public async Task<bool> ServicoPossuiAgendamentosPendentesAsync(
         int servicoId,
         int profissionalId)
     {
         return await _db.Agendamentos
             .AnyAsync(a =>
                 a.ServicoId == servicoId &&
-                a.ProfissionalId == profissionalId);
+                a.ProfissionalId == profissionalId &&
+                a.StatusAgendamento == StatusAgendamento.Agendado);
     }
 
     public async Task<IReadOnlyList<Agendamento>> ObterConcluidosPorMesAsync(
@@ -113,6 +115,20 @@ public class AgendamentoRepository : IAgendamentoRepository
                 a.HorarioInicio < inicioDoProximoMes)
             .OrderBy(a => a.HorarioInicio)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Agendamento>> ListarPendentesAPartirDeAsync(
+        DateTime aPartirDe,
+        int profissionalId)
+    {
+        return await _db.Agendamentos
+            .AsNoTracking()
+            .Where(a =>
+                a.ProfissionalId == profissionalId &&
+                a.StatusAgendamento == StatusAgendamento.Agendado &&
+                a.HorarioInicio >= aPartirDe)
+            .OrderBy(a => a.HorarioInicio)
+            .ToListAsync();
     }
 
     public async Task SalvarAlteracoesAsync()

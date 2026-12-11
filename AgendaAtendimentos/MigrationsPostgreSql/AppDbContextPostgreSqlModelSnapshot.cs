@@ -72,6 +72,11 @@ namespace AgendaAtendimentos.MigrationsPostgreSql
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ClienteId"));
 
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("NomeCliente")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -159,6 +164,11 @@ namespace AgendaAtendimentos.MigrationsPostgreSql
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ServicoId"));
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("DuracaoMinutos")
                         .HasColumnType("integer");

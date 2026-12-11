@@ -74,10 +74,12 @@ public class ClientesController : ControllerBase
     /// <summary>
     /// Cadastra um cliente para a profissional autenticada.
     /// </summary>
+    /// <response code="409">Já existe um cliente com o mesmo nome e telefone.</response>
     [HttpPost]
     [ProducesResponseType(typeof(ClienteResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Cadastrar([FromBody] CriarClienteRequest request)
     {
         try
@@ -100,16 +102,22 @@ public class ClientesController : ControllerBase
         {
             return RespostaValidacao(ex);
         }
+        catch (InvalidOperationException ex)
+        {
+            return RespostaClienteDuplicado(ex);
+        }
     }
 
     /// <summary>
     /// Atualiza os dados de um cliente da profissional autenticada.
     /// </summary>
+    /// <response code="409">Já existe outro cliente com o mesmo nome e telefone.</response>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ClienteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Atualizar(
         int id,
         [FromBody] AtualizarClienteRequest request)
@@ -138,11 +146,14 @@ public class ClientesController : ControllerBase
         {
             return RespostaValidacao(ex);
         }
+        catch (InvalidOperationException ex)
+        {
+            return RespostaClienteDuplicado(ex);
+        }
     }
 
-
     /// <summary>
-    /// Exclui um cliente sem agendamentos vinculados.
+    /// Exclui (inativa) um cliente sem agendamentos pendentes. O histórico de agendamentos é mantido.
     /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -185,6 +196,15 @@ public class ClientesController : ControllerBase
         return Problem(
             statusCode: StatusCodes.Status401Unauthorized,
             title: "Não autorizado.",
+            detail: ex.Message);
+    }
+
+    private IActionResult RespostaClienteDuplicado(
+        InvalidOperationException ex)
+    {
+        return Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Cliente já cadastrado.",
             detail: ex.Message);
     }
 

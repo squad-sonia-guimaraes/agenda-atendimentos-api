@@ -24,13 +24,14 @@ public interface IAgendamentoRepository
         DateTime horarioFim,
         int profissionalId);
 
-    // Compartilha com o CRUD clientes
-    Task<bool> ClientePossuiAgendamentosAsync(
+    // Compartilha com o CRUD clientes.
+    // Só conta agendamentos com status Agendado (Concluído, Cancelado e Faltou não bloqueiam a exclusão).
+    Task<bool> ClientePossuiAgendamentosPendentesAsync(
         int clienteId,
         int profissionalId);
 
-    // Compartilha com o CRUD servicos.
-    Task<bool> ServicoPossuiAgendamentosAsync(
+    // Compartilha com o CRUD servicos. Mesma regra de status acima.
+    Task<bool> ServicoPossuiAgendamentosPendentesAsync(
         int servicoId,
         int profissionalId);
 
@@ -39,6 +40,11 @@ public interface IAgendamentoRepository
         int mes,
         int ano,
         CancellationToken cancellationToken = default);
+
+    // Agendamentos com status Agendado a partir de uma data (usado ao alterar/remover expediente)
+    Task<List<Agendamento>> ListarPendentesAPartirDeAsync(
+        DateTime aPartirDe,
+        int profissionalId);
 
     // Persiste as alteracoes
     Task SalvarAlteracoesAsync();

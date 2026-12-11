@@ -9,6 +9,10 @@ namespace AgendaAtendimentos.Controllers;
 /// <summary>
 /// Gerenciamento do catálogo de serviços oferecidos pela profissional autenticada.
 /// </summary>
+/// <remarks>
+/// No cadastro e na atualização, espaços extras do nome são reduzidos a um único
+/// espaço antes da validação de tamanho e da verificação de duplicidade.
+/// </remarks>
 [ApiController]
 [Authorize]
 [Route("api/servicos")]
@@ -103,10 +107,12 @@ public class ServicosController : ControllerBase
     /// <response code="201">Serviço cadastrado com sucesso.</response>
     /// <response code="400">Dados inválidos, apontando o(s) campo(s) com erro.</response>
     /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
+    /// <response code="409">Já existe um serviço com o mesmo nome, duração e preço.</response>
     [HttpPost]
     [ProducesResponseType(typeof(ServicoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Cadastrar(
         [FromBody] CriarServicoRequest request)
     {
@@ -130,6 +136,10 @@ public class ServicosController : ControllerBase
         {
             return RespostaValidacao(ex);
         }
+        catch (InvalidOperationException ex)
+        {
+            return RespostaServicoDuplicado(ex);
+        }
     }
 
     /// <summary>
@@ -151,11 +161,13 @@ public class ServicosController : ControllerBase
     /// <response code="400">Dados inválidos, apontando o(s) campo(s) com erro.</response>
     /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
     /// <response code="404">Serviço não encontrado para a profissional autenticada.</response>
+    /// <response code="409">Já existe outro serviço com o mesmo nome, duração e preço.</response>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ServicoResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Atualizar(
         int id,
         [FromBody] AtualizarServicoRequest request)
@@ -184,22 +196,26 @@ public class ServicosController : ControllerBase
         {
             return RespostaValidacao(ex);
         }
+        catch (InvalidOperationException ex)
+        {
+            return RespostaServicoDuplicado(ex);
+        }
     }
 
     /// <summary>
-    /// Exclui um serviço da profissional autenticada caso não possua agendamentos vinculados.
+    /// Exclui (inativa) um serviço da profissional autenticada caso não possua agendamentos pendentes.
+    /// O histórico de agendamentos é mantido.
     /// </summary>
     /// <param name="id">Identificador do serviço a ser excluído.</param>
     /// <response code="204">Serviço excluído com sucesso.</response>
     /// <response code="401">Usuário não autenticado ou token JWT inválido.</response>
     /// <response code="404">Serviço não encontrado para a profissional autenticada.</response>
-    /// <response code="409">Não é permitido excluir um serviço que possui agendamentos vinculados.</response>
+    /// <response code="409">Não é permitido excluir um serviço que possui agendamentos com status Agendado.</response>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status501NotImplemented)]
     public async Task<IActionResult> Excluir(int id)
     {
         try
@@ -228,13 +244,6 @@ public class ServicosController : ControllerBase
                 title: "Exclusão não permitida.",
                 detail: ex.Message);
         }
-        catch (NotSupportedException ex)
-        {
-            return Problem(
-                statusCode: StatusCodes.Status501NotImplemented,
-                title: "Operação não disponível.",
-                detail: ex.Message);
-        }
     }
 
     private IActionResult RespostaNaoAutorizada(
@@ -243,6 +252,15 @@ public class ServicosController : ControllerBase
         return Problem(
             statusCode: StatusCodes.Status401Unauthorized,
             title: "Não autorizado.",
+            detail: ex.Message);
+    }
+
+    private IActionResult RespostaServicoDuplicado(
+        InvalidOperationException ex)
+    {
+        return Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Serviço já cadastrado.",
             detail: ex.Message);
     }
 

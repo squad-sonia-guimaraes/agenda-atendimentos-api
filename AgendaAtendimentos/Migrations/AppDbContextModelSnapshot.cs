@@ -15,7 +15,7 @@ namespace AgendaAtendimentos.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
             modelBuilder.Entity("AgendaAtendimentos.Models.Agendamento", b =>
                 {
@@ -61,6 +61,11 @@ namespace AgendaAtendimentos.Migrations
                     b.Property<int>("ClienteId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("NomeCliente")
                         .IsRequired()
@@ -144,6 +149,11 @@ namespace AgendaAtendimentos.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("DuracaoMinutos")
                         .HasColumnType("INTEGER");
 
@@ -169,7 +179,7 @@ namespace AgendaAtendimentos.Migrations
             modelBuilder.Entity("AgendaAtendimentos.Models.Agendamento", b =>
                 {
                     b.HasOne("AgendaAtendimentos.Models.Cliente", "Cliente")
-                        .WithMany()
+                        .WithMany("Agendamentos")
                         .HasForeignKey("ClienteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -181,7 +191,7 @@ namespace AgendaAtendimentos.Migrations
                         .IsRequired();
 
                     b.HasOne("AgendaAtendimentos.Models.Servico", "Servico")
-                        .WithMany()
+                        .WithMany("Agendamentos")
                         .HasForeignKey("ServicoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -224,9 +234,19 @@ namespace AgendaAtendimentos.Migrations
                     b.Navigation("Profissional");
                 });
 
+            modelBuilder.Entity("AgendaAtendimentos.Models.Cliente", b =>
+                {
+                    b.Navigation("Agendamentos");
+                });
+
             modelBuilder.Entity("AgendaAtendimentos.Models.Profissional", b =>
                 {
                     b.Navigation("Clientes");
+                });
+
+            modelBuilder.Entity("AgendaAtendimentos.Models.Servico", b =>
+                {
+                    b.Navigation("Agendamentos");
                 });
 #pragma warning restore 612, 618
         }
