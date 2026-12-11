@@ -10,6 +10,11 @@ public class AppDbContext : DbContext
     {
     }
 
+    protected AppDbContext(DbContextOptions options)
+        : base(options)
+    {
+    }
+
     public DbSet<Expediente> Expedientes => Set<Expediente>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Profissional> Profissionais => Set<Profissional>();
