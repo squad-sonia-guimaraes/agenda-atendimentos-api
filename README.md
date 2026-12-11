@@ -62,24 +62,24 @@ _Aplicação com API REST em **.NET 10**, interface em **Angular 22** e **Entity
 
 ## 🚀 Como Executar Localmente
 
-### Pré-requisitos
+### ✨ Pré-requisitos
 
-- **.NET 10 SDK**. O `global.json` solicita o SDK `10.0.100` e permite uma versão posterior da mesma linha de recursos.
-- **Node.js 24.21.0** e **npm 11.21.3** para o front.
-- **EF Core CLI** (`dotnet-ef`), somente se for executar comandos de migration:
+- 🟣**.NET 10 SDK**. O `global.json` solicita o SDK `10.0.100` e permite uma versão posterior da mesma linha de recursos.
+- 🟢**Node.js 24.21.0** e **npm 11.21.3** para o front.
+- 🛠️**EF Core CLI** (`dotnet-ef`), somente se for executar comandos de migration:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 10.0.15
 ```
 
-### Clonar o repositório
+### 💻 Clonar o repositório
 
 ```bash
 git clone https://github.com/squad-sonia-guimaraes/agenda-atendimentos-api
 cd agenda-atendimentos-api
 ```
 
-### Configurar a API
+### 💻 Configurar a API
 
 Por padrão, a API usa **SQLite** localmente. Configure a chave JWT com User Secrets antes de iniciar:
 
@@ -96,7 +96,7 @@ dotnet run --project AgendaAtendimentos
 
 A documentação Swagger fica disponível na raiz do endereço informado pela aplicação. O front local está configurado para chamar `http://localhost:5216`.
 
-### Executar o front Angular
+### 💻 Executar o front Angular
 
 Em outro terminal:
 
@@ -108,14 +108,14 @@ npm start
 
 O ambiente de desenvolvimento já permite as origens locais `http://localhost:5173`, `http://localhost:3000` e `http://localhost:4200`. O endereço de origem precisa corresponder exatamente ao usado para abrir o front.
 
-### Banco de dados e publicação
+### 🌐 Banco de dados e publicação
 
 - **Desenvolvimento local:** SQLite, configurado em `AgendaAtendimentos/appsettings.json`.
 - **Render:** a API publicada em `https://agenda-atendimentos-api.onrender.com` usa PostgreSQL. O ambiente seleciona esse provedor por `DatabaseProvider=PostgreSQL` e precisa das variáveis `ConnectionStrings__DefaultConnection` e `Jwt__Key`. As migrations são aplicadas automaticamente ao iniciar em produção.
 - **CORS em produção:** o front publicado em `https://agenda-atendimentos-api-nine.vercel.app` está na lista `Cors:OrigensPermitidas`. Se a origem mudar, atualize essa configuração ou use `Cors__OrigensPermitidas__0` com a URL completa, incluindo `https://` e sem `/` no final. Variáveis com sufixos `__1`, `__2` podem acrescentar outras origens.
 - **HTTPS:** em produção, a API redireciona para HTTPS; o front publicado deve usar a URL HTTPS da API.
 
-### Testes e CI
+### 🧪 Testes e CI
 
 Os workflows em `.github/workflows` validam a API, o front e as dependências. A CI executa testes da API, testes de integração com PostgreSQL, testes e build de produção do Angular, além das verificações de vulnerabilidade do NuGet e do npm.
 
