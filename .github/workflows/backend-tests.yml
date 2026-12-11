@@ -1,4 +1,4 @@
-﻿name: CI - Build .NET
+name: CI - API .NET
 
 on:
   pull_request:
@@ -9,23 +9,25 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Restaurar, compilar e testar
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     services:
       postgres:
         image: postgres:17
-
         env:
           POSTGRES_USER: agenda_test
           POSTGRES_PASSWORD: agenda_local_123
           POSTGRES_DB: agenda_atendimentos_test
-
         ports:
           - 5433:5432
-
         options: >-
           --health-cmd "pg_isready -U agenda_test -d agenda_atendimentos_test"
           --health-interval 10s
@@ -39,7 +41,7 @@ jobs:
       - name: Configurar .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          global-json-file: global.json
 
       - name: Restaurar dependencias
         run: dotnet restore AgendaAtendimentos.slnx
@@ -47,11 +49,11 @@ jobs:
       - name: Compilar solucao
         run: dotnet build AgendaAtendimentos.slnx --configuration Release --no-restore
 
-      - name: Executar testes existentes
+      - name: Executar testes sem PostgreSQL
         run: dotnet test AgendaAtendimentos.slnx --configuration Release --no-build --filter "Category!=PostgreSql"
 
       - name: Instalar ferramenta EF Core
-        run: dotnet tool install --global dotnet-ef --version 10.0.12
+        run: dotnet tool install --global dotnet-ef --version 10.0.15
 
       - name: Aplicar migration PostgreSQL
         env:
@@ -62,55 +64,11 @@ jobs:
             --context AppDbContextPostgreSql \
             --project AgendaAtendimentos \
             --startup-project AgendaAtendimentos \
-            --configuration Release
+            --configuration Release \
+            --no-build
 
-      - name: Executar teste PostgreSQL
+      - name: Executar testes PostgreSQL
         env:
+          DatabaseProvider: PostgreSQL
           ConnectionStrings__DefaultConnection: "Host=localhost;Port=5433;Database=agenda_atendimentos_test;Username=agenda_test;Password=agenda_local_123"
         run: dotnet test AgendaAtendimentos.slnx --configuration Release --no-build --filter "Category=PostgreSql"
-
-  # TODO: CI do frontend Angular
-  # ==========================================================
-  #
-  # Ativar quando o frontend Angular estiver integrado.
-  # Confirmar a pasta do projeto e a versao do Node.js.
-  #
-  # frontend:
-  #   name: Build e testes Angular
-  #   runs-on: ubuntu-latest
-  #
-  #   defaults:
-  #     run:
-  #       working-directory: ./frontend
-  #
-  #   steps:
-  #     - name: Obter codigo
-  #       uses: actions/checkout@v4
-  #
-  #     - name: Configurar Node.js
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: "22"
-  #         cache: npm
-  #         cache-dependency-path: frontend/package-lock.json
-  #
-  #     - name: Instalar dependencias
-  #       run: npm ci
-  #
-  #     - name: Executar testes Angular
-  #       run: npm test -- --watch=false
-  #
-  #     - name: Compilar Angular
-  #       run: npm run build -- --configuration production
-  #
-  # TODO: Deploy Angular no Cloudflare Pages
-  # ==========================================================
-  #
-  # Configurar em uma branch especifica de deployment.
-  # Definir o projeto Cloudflare e o diretorio de build.
-  # Configurar os secrets necessarios.
-  #
-  # TODO: Deploy da API no Render
-  # ==========================================================
-  #
-  # Configurar depois da integracao da branch PostgreSQL.
