@@ -137,7 +137,7 @@ public class AgendamentosController : ControllerBase
         catch (ArgumentException ex) when (!string.IsNullOrWhiteSpace(ex.ParamName))
         {
             // 400 apontando o campo, no mesmo formato da validacao automatica
-            var mensagem = ex.Message.Replace($" (Parameter '{ex.ParamName}')", string.Empty);
+            var mensagem = ex.MensagemSemParametro();
             ModelState.AddModelError(ex.ParamName, mensagem);
             return ValidationProblem(ModelState);
         }
@@ -172,7 +172,7 @@ public class AgendamentosController : ControllerBase
             ? string.Empty
             : ex.ParamName;
 
-        var mensagem = ex.Message.Split(Environment.NewLine)[0];
+        var mensagem = ex.MensagemSemParametro();
 
         ModelState.AddModelError(campo, mensagem);
 

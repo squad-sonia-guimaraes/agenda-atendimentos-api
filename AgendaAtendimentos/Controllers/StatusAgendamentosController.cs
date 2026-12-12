@@ -76,7 +76,7 @@ public class StatusAgendamentosController : ControllerBase
                 ? nameof(AtualizarStatusAgendamentoRequest.StatusAgendamento)
                 : ex.ParamName;
 
-            ModelState.AddModelError(campo, ex.Message);
+            ModelState.AddModelError(campo, ex.MensagemSemParametro());
 
             return ValidationProblem(ModelState);
         }

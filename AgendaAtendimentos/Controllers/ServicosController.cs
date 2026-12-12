@@ -270,7 +270,7 @@ public class ServicosController : ControllerBase
             ? string.Empty
             : ex.ParamName;
 
-        var mensagem = ex.Message.Split(Environment.NewLine)[0];
+        var mensagem = ex.MensagemSemParametro();
 
         ModelState.AddModelError(campo, mensagem);
 
