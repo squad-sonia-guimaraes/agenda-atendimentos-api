@@ -214,7 +214,7 @@ public class ClientesController : ControllerBase
             ? string.Empty
             : ex.ParamName;
 
-        ModelState.AddModelError(campo, ex.Message);
+        ModelState.AddModelError(campo, ex.MensagemSemParametro());
 
         return ValidationProblem(ModelState);
     }

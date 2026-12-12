@@ -1,4 +1,5 @@
 ﻿using AgendaAtendimentos.DTOs.Expediente;
+using AgendaAtendimentos.Extensions;
 using AgendaAtendimentos.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -175,7 +176,7 @@ public class ExpedientesController : ControllerBase
             ? string.Empty
             : ex.ParamName;
 
-        var mensagem = ex.Message.Split(Environment.NewLine)[0];
+        var mensagem = ex.MensagemSemParametro();
 
         ModelState.AddModelError(campo, mensagem);
 
