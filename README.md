@@ -14,41 +14,94 @@
 
 _Aplicação com API REST em **.NET 10**, interface em **Angular 22** e **Entity Framework Core**. Usa SQLite no desenvolvimento local e PostgreSQL no ambiente publicado._
 
+[🔗 Links](#-links-do-projeto) •
 [💭 Visão do Produto](#-para-pensar-antes-de-começar) •
-[🎯 Problema & MVP](#-problema-público-mvp-e-escopo-futuro) •
+[🎯 Problema & MVP](#-problema-público-mvp-e-extras) •
+[🧭 Decisões](#-decisões-da-equipe) •
 [🎀 Modelo de Dados](#-modelo-de-dados-e-relacionamentos) •
+[🗺️ Rotas](#️-rotas-da-api) •
 [🚀 Como Executar](#-como-executar-localmente)
 
 </div>
 
 ---
 
-## 💭 Para pensar antes de começar
+## 🔗 Links do projeto
 
-> _"Organizar a rotina de atendimentos de profissionais autônomas em um só lugar, evitando conflitos de horário. Permitir que cada profissional cadastre seus serviços, clientes e expedientes de forma simples e segura. Garantir agilidade no agendamento e rastreabilidade dos atendimentos realizados."_
-
-- 👩‍💼 **Quem é a profissional:** Profissional autônoma ou prestadora de serviços individuais (como estética, saúde, consultoria ou beleza) que realiza atendimentos com hora marcada e precisa organizar sua rotina sem depender de anotações manuais ou mensagens soltas.
-- 📓 **Qual é o problema:** O controle manual de horários (em cadernos, planilhas ou conversas informais) gera conflitos de agenda, esquecimentos, falta de clareza sobre os dias e horários disponíveis e perda de histórico dos clientes e serviços realizados.
+| | Link |
+| :-- | :-- |
+| 📘 **API publicada (Swagger)** | https://agenda-atendimentos-api.onrender.com |
+| 💗 **Health check da API** | https://agenda-atendimentos-api.onrender.com/health |
+| 💻 **Front publicado** | https://agenda-atendimentos-api-nine.vercel.app |
 
 ---
 
-## 🎯 Problema, Público, MVP e Escopo Futuro
+## 💭 Para pensar antes de começar
+
+> _"A profissional é uma autônoma da área de beleza e bem-estar, como uma manicure ou designer de sobrancelhas, que atende com hora marcada e organiza tudo sozinha. Hoje a agenda fica espalhada entre mensagens e anotações, o que gera horários marcados em dobro, faltas sem registro e um fim de mês sem saber quanto faturou. Uma agenda única, que recusa conflitos e soma o que foi concluído, devolve tempo e clareza para o negócio dela."_
+
+- 👩‍💼 **Quem é a profissional e quantos atendimentos faz:** uma manicure ou designer de sobrancelhas que trabalha sozinha, com cerca de **30 atendimentos por semana**, de 45 a 90 minutos cada.
+- 📓 **Como marca hoje e qual erro mais atrapalha:** pelo WhatsApp e por anotações no celular ou num caderno. O erro que mais atrapalha é a **dupla marcação**: dois clientes combinados para o mesmo horário, descoberto só no dia.
+- 📅 **O que ela quer ver primeiro:** **o dia de hoje**, com os atendimentos em ordem de horário. Por isso a tela inicial do front é a Agenda do Dia.
+- 🕐 **Horários livres ou lista de marcados:** no MVP, a agenda mostra a **lista dos atendimentos marcados** e recusa conflitos automaticamente.
+
+---
+
+## 🎯 Problema, Público, MVP e Extras
 
 ### 🌷 O Problema & Público-alvo
 
-- **Problema:** Profissionais que trabalham com hora marcada enfrentam dificuldades para conciliar o cadastro de clientes, o catálogo de serviços, a definição dos dias/horários de trabalho e a marcação de atendimentos sem sobreposição de horários ou perda de dados.
-- **Público-alvo:** Profissionais autônomas e pequenas prestadoras de serviço que gerenciam a própria agenda de atendimentos e precisam de uma ferramenta direta para controlar horários e clientes.
+- **Problema:** profissionais que trabalham com hora marcada enfrentam três dores: **horários perdidos** (não sabem rápido o que está ocupado), **dupla marcação** (dois atendimentos no mesmo horário) e **faturamento invisível** (o mês fecha sem uma conta clara do que foi concluído).
+- **Público-alvo:** salões, consultórios e estúdios de profissionais autônomas, como manicures, personal trainers, nutricionistas e cabeleireiras, que gerenciam a própria agenda.
 
-### ✨ Escopo do MVP vs. Evoluções Futuras
+### ✨ MVP entregue
 
-| 💖 Escopo do MVP (Entregue)                                                                                                        | 🌸 Fora do MVP (Evoluções Futuras)                                                                                  |
-| :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Autenticação e isolamento:** cadastro e login com **JWT**, garantindo que cada profissional acesse apenas seus próprios dados.   | **Cálculo automático de slots livres:** cruzar em tempo real expediente, duração do serviço e horários já ocupados. |
-| **Gestão de Clientes:** cadastro, consulta, atualização e remoção (com proteção contra exclusão se houver agendamentos).           | **Bloqueio de pausas e folgas:** regras de exceção para almoço, feriados e folgas pontuais.                         |
-| **Gestão de Serviços:** catálogo completo com nome, duração em minutos e valor.                                                    | **Notificações automáticas:** envio de lembretes por e-mail ou WhatsApp.                                            |
-| **Gestão de Expediente:** definição dos dias da semana e intervalos de início e fim de atendimento.                                | **Agendamento público:** link externo para o próprio cliente solicitar horário.                                     |
-| **Gestão de Agendamentos:** criação, listagem, mudança de status e cancelamento com validação de conflito e horário de expediente. | **Relatórios avançados:** gráficos comparativos de recorrência e ticket médio.                                      |
-| **Faturamento mensal:** consulta do total e da quantidade de atendimentos concluídos no mês.                                       |                                                                                                                     |
+| 💖 Funcionalidade | O que faz |
+| :-- | :-- |
+| **Cadastro e login** | Conta com nome, e-mail único e senha (mínimo 8 caracteres, guardada só como hash). Login devolve um token **JWT**. |
+| **Expediente** | Dias da semana e horários de início e fim de trabalho. Pode ser alterado ou removido. |
+| **Clientes** | Cadastro, listagem, alteração e exclusão (lógica; ver [decisões](#-decisões-da-equipe)). |
+| **Serviços** | Nome, duração (mínimo 5 minutos, em intervalos de 5) e preço não negativo. |
+| **Agendamento** | Calcula o horário de fim, verifica se cabe no expediente e recusa sobreposição com outros atendimentos. |
+| **Status do agendamento** | Agendado → Concluído, Cancelado ou Faltou. Status finais não mudam mais. |
+| **Agenda do dia** | Atendimentos de uma data, em ordem de horário, com cliente, serviço, início, fim e status. |
+| **Faturamento do mês** | Soma e quantidade dos atendimentos concluídos no mês. |
+
+Cada profissional vê **apenas os próprios dados**: clientes, serviços, expedientes e agendamentos de outra profissional não aparecem para ela.
+
+### 🎁 Extras entregues (além do MVP)
+
+- **Front-end em Angular 22**, publicado na Vercel, consumindo a API publicada.
+- **Exclusão lógica** de clientes e serviços, preservando o histórico e o faturamento.
+- **Bloqueio de agendamento no passado**, usando o fuso de Brasília (`America/Sao_Paulo`).
+- **Proteção do expediente:** não é possível alterar ou remover um dia que tenha agendamentos futuros afetados (409).
+- **Bloqueio de duplicidade** de clientes (mesmo nome e telefone) e serviços (mesmo nome, duração e preço).
+- **CI no GitHub Actions:** testes da API (incluindo integração com PostgreSQL), testes e build do Angular, e verificação de vulnerabilidades do NuGet e do npm.
+- **Deploy contínuo:** o Render publica a API automaticamente depois que o CI passa na `main`.
+
+### 🌸 Fora do MVP (evoluções futuras)
+
+- **Horários livres:** listar, de 30 em 30 minutos, os horários de uma data em que cabe um serviço. Ficou fora por ser a parte mais trabalhosa; o MVP já resolve o problema de ponta a ponta com a recusa de conflitos.
+- **Bloqueio de pausas e folgas:** almoço, feriados e folgas pontuais.
+- **Cancelamento com antecedência mínima.**
+- **Notificações automáticas** por e-mail ou WhatsApp.
+- **Agendamento público:** link para o próprio cliente solicitar horário.
+
+---
+
+## 🧭 Decisões da equipe
+
+Escolhas que diferem do enunciado ou do exemplo da aula prática, e por quê:
+
+| Decisão | Motivo |
+| :-- | :-- |
+| **Autenticação com JWT implementado na própria API** (hash de senha com BCrypt, e-mail único, token com expiração de 60 minutos), em vez do ASP.NET Identity. | Controle total das regras pedidas no enunciado (mensagem genérica no login, senha mínima, modelo `Profissional`). |
+| **SQLite no desenvolvimento e nos testes, PostgreSQL (Neon) em produção**, escolhido pela configuração `DatabaseProvider`. | SQLite roda sem instalar nada; o disco do Render não é persistente, então a produção usa um banco gerenciado. **O uso de PostgreSQL foi aprovado pela professora.** O custo é manter migrations para os dois bancos (`Migrations/` e `MigrationsPostgreSql/`). |
+| **Telefone salvo só com dígitos** (10 ou 11), em vez de "como informado". | Padroniza os dados e permite detectar clientes duplicados mesmo com máscaras diferentes, como `(11) 98888-7777` e `11988887777`. |
+| **Exclusão lógica**, bloqueada apenas quando há agendamentos **pendentes** (status Agendado). | O enunciado proíbe excluir cliente ou serviço com agendamentos. Com a exclusão lógica, o registro some das listas, mas continua no banco: o histórico e o faturamento ficam preservados. Agendamentos pendentes ainda bloqueiam a exclusão. |
+| **Não é possível agendar no passado**, e **Concluído/Faltou só depois do horário de início.** | Evita registros inconsistentes, como concluir um atendimento que ainda não aconteceu. |
+| **O cadastro já devolve o token.** | A profissional entra direto na agenda depois de criar a conta, sem precisar fazer login de novo. |
+| **`/health` é público.** | Usado pelo Render para saber se a API está no ar. Não retorna nenhum dado, só `Healthy`. |
 
 ---
 
@@ -60,45 +113,86 @@ _Aplicação com API REST em **.NET 10**, interface em **Angular 22** e **Entity
 
 </div>
 
+- **1:N:** cada profissional tem muitos clientes, serviços, expedientes e agendamentos. É isso que isola os dados de cada uma.
+- **N:N com dados próprios:** **Agendamentos** é a tabela intermediária entre **Clientes** e **Serviços**. Um cliente pode fazer vários serviços, e um serviço pode ser feito por vários clientes. Cada agendamento guarda dados próprios: horário de início e fim, valor cobrado e status.
+- **Regras guardadas no agendamento:** o `HorarioFim` é calculado na criação e não muda se a duração do serviço mudar depois; o `ValorAtendimento` é uma cópia do preço do serviço naquele momento, então reajustes não alteram atendimentos antigos.
+
+---
+
+## 🗺️ Rotas da API
+
+Todas as rotas exigem token (`Authorization: Bearer <token>`), exceto cadastro, login e `/health`. Sem token, ou com token inválido, a resposta é **401**.
+
+| Método | Rota | Descrição |
+| :-- | :-- | :-- |
+| `POST` | `/api/auth/cadastro` | Cria a conta da profissional e devolve o token |
+| `POST` | `/api/auth/login` | Autentica e devolve o token |
+| `GET` `POST` | `/api/expedientes` | Lista ou cadastra dias de expediente |
+| `PUT` `DELETE` | `/api/expedientes/{id}` | Altera ou remove um dia de expediente |
+| `GET` `POST` | `/api/clientes` | Lista ou cadastra clientes |
+| `GET` `PUT` `DELETE` | `/api/clientes/{id}` | Busca, altera ou exclui um cliente |
+| `GET` `POST` | `/api/servicos` | Lista ou cadastra serviços |
+| `GET` `PUT` `DELETE` | `/api/servicos/{id}` | Busca, altera ou exclui um serviço |
+| `POST` | `/api/agendamentos` | Marca um atendimento |
+| `GET` | `/api/agendamentos?data=AAAA-MM-DD` | Agenda do dia, em ordem de horário |
+| `GET` | `/api/agendamentos/{id}` | Busca um agendamento |
+| `PUT` | `/api/agendamentos/{id}/status` | Altera o status do agendamento |
+| `GET` | `/api/faturamento/mensal?mes=M&ano=AAAA` | Faturamento do mês |
+| `GET` | `/health` | Verifica se a API está no ar (público) |
+
+Datas e horários seguem o **ISO 8601**, sem fuso: `2026-11-03T10:00:00`.
+
+---
+
 ## 🚀 Como Executar Localmente
 
 ### ✨ Pré-requisitos
 
-- 🟣**.NET 10 SDK**. O `global.json` solicita o SDK `10.0.100` e permite uma versão posterior da mesma linha de recursos.
-- 🟢**Node.js 24.21.0** e **npm 11.21.3** para o front.
-- 🛠️**EF Core CLI** (`dotnet-ef`), somente se for executar comandos de migration:
+- 🟣 **.NET 10 SDK**. O `global.json` solicita o SDK `10.0.100` e permite uma versão posterior da mesma linha de recursos.
+- 🟢 **Node.js 24.21.0** e **npm 11.21.3**, só para o front.
+- 🛠️ **EF Core CLI** (`dotnet-ef`), só se for **criar** novas migrations:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 10.0.15
 ```
 
-### 💻 Clonar o repositório
+### 💻 1. Clonar o repositório
 
 ```bash
 git clone https://github.com/squad-sonia-guimaraes/agenda-atendimentos-api
 cd agenda-atendimentos-api
 ```
 
-### 💻 Configurar a API
+### 🔐 2. Configurar a chave JWT
 
-Por padrão, a API usa **SQLite** localmente. Configure a chave JWT com User Secrets antes de iniciar:
+A chave que assina o token não fica no repositório. Configure com User Secrets (uma única vez):
 
 ```bash
 dotnet user-secrets init --project AgendaAtendimentos
 dotnet user-secrets set "Jwt:Key" "chave-local-com-pelo-menos-32-caracteres" --project AgendaAtendimentos
 ```
 
-O `appsettings.json` já configura a conexão SQLite local. Para iniciar a API:
+### ▶️ 3. Rodar a API
 
 ```bash
 dotnet run --project AgendaAtendimentos
 ```
 
-A documentação Swagger fica disponível na raiz do endereço informado pela aplicação. O front local está configurado para chamar `http://localhost:5216`.
+- Na primeira execução, a API **cria o banco SQLite** (`AgendaAtendimentos/agenda_atendimentos.db`) e aplica as migrations automaticamente.
+- O **Swagger** abre na raiz: http://localhost:5216
+- Para usar as rotas protegidas: faça o cadastro em `POST /api/auth/cadastro`, copie o `token` da resposta e cole no botão **Authorize**.
 
-### 💻 Executar o front Angular
+### 🧪 4. Rodar os testes
 
-Em outro terminal:
+```bash
+dotnet test
+```
+
+Os testes usam banco em memória e **não dependem do banco publicado**. O teste de integração com PostgreSQL aparece como **ignorado** localmente, porque só roda quando existe um PostgreSQL configurado (no CI, ele roda com um PostgreSQL temporário).
+
+### 💻 5. Rodar o front Angular (opcional)
+
+Em outro terminal, com a API rodando:
 
 ```bash
 cd front/agenda-atendimentos
@@ -106,18 +200,52 @@ npm ci
 npm start
 ```
 
-O ambiente de desenvolvimento já permite as origens locais `http://localhost:5173`, `http://localhost:3000` e `http://localhost:4200`. O endereço de origem precisa corresponder exatamente ao usado para abrir o front.
+O front abre em http://localhost:4200 e chama a API local em `http://localhost:5216`.
 
-### 🌐 Banco de dados e publicação
+### 🛠️ Criar uma nova migration
 
-- **Desenvolvimento local:** SQLite, configurado em `AgendaAtendimentos/appsettings.json`.
-- **Render:** a API publicada em `https://agenda-atendimentos-api.onrender.com` usa PostgreSQL. O ambiente seleciona esse provedor por `DatabaseProvider=PostgreSQL` e precisa das variáveis `ConnectionStrings__DefaultConnection` e `Jwt__Key`. As migrations são aplicadas automaticamente ao iniciar em produção.
-- **CORS em produção:** o front publicado em `https://agenda-atendimentos-api-nine.vercel.app` está na lista `Cors:OrigensPermitidas`. Se a origem mudar, atualize essa configuração ou use `Cors__OrigensPermitidas__0` com a URL completa, incluindo `https://` e sem `/` no final. Variáveis com sufixos `__1`, `__2` podem acrescentar outras origens.
-- **HTTPS:** em produção, a API redireciona para HTTPS; o front publicado deve usar a URL HTTPS da API.
+Toda mudança no modelo precisa de **duas** migrations, uma para cada banco. Rode de dentro da pasta da API:
 
-### 🧪 Testes e CI
+```bash
+cd AgendaAtendimentos
 
-Os workflows em `.github/workflows` validam a API, o front e as dependências. A CI executa testes da API, testes de integração com PostgreSQL, testes e build de produção do Angular, além das verificações de vulnerabilidade do NuGet e do npm.
+# SQLite
+dotnet ef migrations add NomeDaMudanca --context AppDbContext --output-dir Migrations
+
+# PostgreSQL (precisa de uma connection string PostgreSQL)
+ConnectionStrings__DefaultConnection="Host=...;Database=...;Username=...;Password=..." \
+dotnet ef migrations add NomeDaMudancaPostgreSql --context AppDbContextPostgreSql --output-dir MigrationsPostgreSql
+```
+
+---
+
+## 🌐 Publicação
+
+| Parte | Plataforma | Observações |
+| :-- | :-- | :-- |
+| **API** | Render (Web Service com Docker) | Construída a partir do `Dockerfile` na raiz. Publica automaticamente depois que o CI passa na `main`. As migrations são aplicadas ao iniciar. |
+| **Banco** | Neon (PostgreSQL) | Mesma região da API (US East). |
+| **Front** | Vercel | Pasta `front/agenda-atendimentos`. |
+
+**Variáveis de ambiente no Render** (os valores ficam só no Render, nunca no repositório):
+
+| Variável | Valor |
+| :-- | :-- |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `DatabaseProvider` | `PostgreSQL` |
+| `ConnectionStrings__DefaultConnection` | connection string do Neon no formato `Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require` |
+| `Jwt__Key` | chave aleatória com pelo menos 32 caracteres |
+| `Cors__OrigensPermitidas__0` | URL do front publicado, com `https://` e sem `/` no final |
+
+---
+
+## 🧪 Testes e CI
+
+- **Testes unitários** das regras de negócio: conflito de horário, cálculo do horário de fim, faturamento, transições de status, expediente, serviços e autenticação.
+- **Testes de integração** dos endpoints principais, verificando código de resposta e formato dos dados.
+- **Workflows em `.github/workflows`:** testes da API, teste de integração com PostgreSQL, testes e build de produção do Angular, e verificação de vulnerabilidades do NuGet e do npm. Rodam em todo Pull Request e em todo push na `main`.
+
+---
 
 ## 💖 Agradecimentos
 
