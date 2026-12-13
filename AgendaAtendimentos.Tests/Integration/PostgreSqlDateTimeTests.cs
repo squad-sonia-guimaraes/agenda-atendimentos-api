@@ -2,12 +2,13 @@ using AgendaAtendimentos.Data;
 using AgendaAtendimentos.Enums;
 using AgendaAtendimentos.Models;
 using Microsoft.EntityFrameworkCore;
+using AgendaAtendimentos.Tests.Infrastructure;
 
 namespace AgendaAtendimentos.Tests.Integration;
 
 public class PostgreSqlDateTimeTests
 {
-    [Fact]
+    [PostgreSqlFact]
     [Trait("Category", "PostgreSql")]
     public async Task Agendamento_ComHorarioLocal_DevePersistirSemAlterarFuso()
     {

@@ -9,10 +9,13 @@ public class AppDbContextFactory
     public AppDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable(
-            "ConnectionStrings__DefaultConnection");
+    "ConnectionStrings__DefaultConnection");
 
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("A connection string SQLite não foi configurada.");
+        {
+            // Mesmo banco usado pela API ao rodar localmente (pasta AgendaAtendimentos)
+            connectionString = "Data Source=agenda_atendimentos.db";
+        }
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(connectionString)

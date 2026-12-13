@@ -175,9 +175,9 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Aplica as migrations pendentes ao iniciar em produção (Render + Neon).
+// Aplica as migrations pendentes ao iniciar (SQLite local e PostgreSQL em produção).
 // Nos testes o ambiente é "Testing" e o banco é em memória, então não entra aqui.
-if (app.Environment.IsProduction())
+if (!app.Environment.IsEnvironment("Testing"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
